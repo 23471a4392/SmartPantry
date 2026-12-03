@@ -1,0 +1,119 @@
+from collections import defaultdict
+from datetime import date
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.models import Ingredient, User
+from app.schemas import ExpiryActionRequest
+from app.security import get_active_household_membership, get_current_user
+from app.services.expiry_service import EXPIRY_SAFETY_DISCLAIMER, apply_expiry_action, classify_expiry
+
+
+router = APIRouter(prefix="/api/expiry", tags=["Expiry Tracker"])
+
+
+@router.get("")
+def get_expiry_tracker(
+    bucket: str = Query(default="all"),
+    category: str = Query(default="All"),
+    household_id: int | None = Query(default=None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    household, _ = get_active_household_membership(user, db, household_id)
+    today = date.today()
+
+    query = db.query(Ingredient).filter(
+        Ingredient.household_id == household.id,
+        Ingredient.status == "available",
+        Ingredient.quantity > 0,
+    )
+    if category and category != "All":
+        query = query.filter(Ingredient.category == category)
+
+    items = query.all()
+    counts = {
+        "expired": 0,
+        "today": 0,
+        "within_3_days": 0,
+        "within_7_days": 0,
+        "within_30_days": 0,
+        "safe": 0,
+        "no_expiry": 0,
+    }
+
+    enriched = []
+    calendar_map: dict[str, list[dict]] = defaultdict(list)
+
+    for item in items:
+        exp = classify_expiry(item.expiry_date, today=today, warning_days=household.expiry_warning_days)
+        counts[exp["bucket"]] += 1
+
+        row = {
+            "id": item.id,
+            "name": item.name,
+            "category": item.category,
+            "quantity": item.quantity,
+            "unit": item.unit,
+            "storage_location": item.storage_location,
+            "brand": item.brand,
+            "purchase_date": item.purchase_date.isoformat() if item.purchase_date else None,
+            "expiry_date": item.expiry_date.isoformat() if item.expiry_date else None,
+            "notes": item.notes,
+            "status": item.status,
+            **exp,
+        }
+        if item.expiry_date:
+            calendar_map[item.expiry_date.isoformat()].append({
+                "id": item.id,
+                "name": item.name,
+                "indicator_color": exp["indicator_color"],
+                "bucket": exp["bucket"],
+                "quantity": item.quantity,
+                "unit": item.unit,
+            })
+
+        if bucket == "all" or exp["bucket"] == bucket:
+            enriched.append(row)
+
+    enriched.sort(key=lambda x: (-x["priority_score"], x["expiry_date"] or "9999-12-31"))
+
+    return {
+        "safety_disclaimer": EXPIRY_SAFETY_DISCLAIMER,
+        "counts": counts,
+        "items": enriched,
+        "calendar": dict(calendar_map),
+    }
+
+
+@router.post("/{ingredient_id}/action")
+def perform_expiry_action(
+    ingredient_id: int,
+    payload: ExpiryActionRequest,
+    household_id: int | None = Query(default=None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    household, _ = get_active_household_membership(user, db, household_id)
+    item = db.query(Ingredient).filter(
+        Ingredient.id == ingredient_id,
+        Ingredient.household_id == household.id,
+    ).first()
+    if not item:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Ingredient not found.")
+
+    updated = apply_expiry_action(
+        db=db,
+        ingredient=item,
+        user=user,
+        action=payload.action,
+        quantity=payload.quantity,
+        reason=payload.reason,
+    )
+    return {
+        "message": f"Updated {updated.name} ({payload.action}).",
+        "ingredient_id": updated.id,
+        "quantity": updated.quantity,
+        "status": updated.status,
+    }
