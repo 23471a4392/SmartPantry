@@ -226,6 +226,32 @@ export function GroceryPage() {
     }
   }
 
+  const handleStockAllPurchased = async () => {
+    if (!data?.list.id) return
+    try {
+      const res = await apiFetch<{ message: string }>(`/api/grocery/lists/${data.list.id}/stock-purchased`, {
+        method: 'POST',
+      })
+      showToast(res.message)
+      loadGrocery()
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Batch restock failed', 'error')
+    }
+  }
+
+  const handleClearPurchased = async () => {
+    if (!data?.list.id) return
+    try {
+      const res = await apiFetch<{ message: string }>(`/api/grocery/lists/${data.list.id}/clear-purchased`, {
+        method: 'DELETE',
+      })
+      showToast(res.message)
+      loadGrocery()
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Clear purchased failed', 'error')
+    }
+  }
+
   const pendingItems = data?.items.filter((i) => !i.purchased) || []
   const purchasedItems = data?.items.filter((i) => i.purchased) || []
 
@@ -488,9 +514,27 @@ export function GroceryPage() {
               )}
 
               {purchasedItems.length > 0 && (
-                <div className="sp-card p-4 opacity-85">
-                  <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-2">
-                    Purchased ({purchasedItems.length})
+                <div className="sp-card p-4 opacity-90">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                    <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                      Purchased ({purchasedItems.length})
+                    </div>
+                    <div className="no-print flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleStockAllPurchased}
+                        className="sp-btn-primary px-2.5 py-1 text-[11px] inline-flex items-center gap-1"
+                      >
+                        <ShoppingBag className="w-3 h-3" /> Stock All to Pantry
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleClearPurchased}
+                        className="sp-btn-secondary px-2.5 py-1 text-[11px]"
+                      >
+                        Clear Purchased
+                      </button>
+                    </div>
                   </div>
                   <div className="divide-y divide-[var(--border-subtle)]">
                     {purchasedItems.map((item) => (

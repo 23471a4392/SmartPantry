@@ -371,3 +371,44 @@ def test_08_global_search_notifications_duplicate_merge_and_custom_settings(clie
         json={"name": "Jar", "abbreviation": "jar", "unit_type": "count", "to_base_factor": 1},
     )
     assert unit_res.status_code == 201
+
+
+def test_09_grocery_batch_stock_and_clear_purchased(client: TestClient):
+    headers = _auth_headers(client, "maya@smartpantry.local", "SmartPantry123!")
+    lists_res = client.get("/api/grocery/lists", headers=headers).json()
+    list_id = lists_res["lists"][0]["id"]
+
+    # Add two items and mark them purchased without stocking yet
+    i1 = client.post(
+        "/api/grocery/items",
+        headers=headers,
+        json={"grocery_list_id": list_id, "name": "Batch Black Pepper", "category": "Spices", "quantity": 100, "unit": "g"},
+    ).json()["item"]
+    i2 = client.post(
+        "/api/grocery/items",
+        headers=headers,
+        json={"grocery_list_id": list_id, "name": "Batch Coconut Milk", "category": "Beverages", "quantity": 2, "unit": "cans"},
+    ).json()["item"]
+
+    client.patch(f"/api/grocery/items/{i1['id']}", headers=headers, json={"purchased": True})
+    client.patch(f"/api/grocery/items/{i2['id']}", headers=headers, json={"purchased": True})
+
+    stock_res = client.post(f"/api/grocery/lists/{list_id}/stock-purchased", headers=headers)
+    assert stock_res.status_code == 200
+    assert stock_res.json()["stocked_count"] >= 2
+
+    # Confirm stocked items now exist in pantry inventory
+    inv_res = client.get("/api/inventory?search=Batch Black Pepper", headers=headers).json()
+    assert inv_res["total"] == 1
+    assert inv_res["items"][0]["quantity"] == 100
+
+    # Add and mark one more purchased item, then verify clear-purchased
+    i3 = client.post(
+        "/api/grocery/items",
+        headers=headers,
+        json={"grocery_list_id": list_id, "name": "Temp Paper Towels", "category": "Other", "quantity": 1, "unit": "packs"},
+    ).json()["item"]
+    client.patch(f"/api/grocery/items/{i3['id']}", headers=headers, json={"purchased": True})
+    clear_res = client.delete(f"/api/grocery/lists/{list_id}/clear-purchased", headers=headers)
+    assert clear_res.status_code == 200
+    assert clear_res.json()["cleared_count"] >= 1
