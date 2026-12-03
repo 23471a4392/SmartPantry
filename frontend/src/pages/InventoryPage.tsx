@@ -276,6 +276,22 @@ export function InventoryPage({ initialSearch = '' }: { initialSearch?: string }
     }
   }
 
+  const handleDownloadTemplate = async () => {
+    try {
+      const csv = await apiFetch<string>('/api/inventory/template/csv')
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = 'smartpantry_template.csv'
+      a.click()
+      URL.revokeObjectURL(url)
+      showToast('Downloaded CSV import template.')
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Template download failed', 'error')
+    }
+  }
+
   const handleImportCsv = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
@@ -770,9 +786,18 @@ export function InventoryPage({ initialSearch = '' }: { initialSearch?: string }
               </button>
             </div>
             <form onSubmit={handleImportCsv} className="mt-3 space-y-3">
-              <p className="text-xs text-[var(--text-muted)]">
-                Paste CSV rows with headers: <code>name,category,quantity,unit,min_quantity,expiry_date,storage_location,brand</code>
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs text-[var(--text-muted)]">
+                  Paste CSV rows with headers: <code>name,category,quantity,unit,min_quantity,expiry_date,storage_location,brand</code>
+                </p>
+                <button
+                  type="button"
+                  onClick={handleDownloadTemplate}
+                  className="sp-btn-secondary px-2.5 py-1 text-[11px] inline-flex items-center gap-1"
+                >
+                  <Download className="w-3 h-3" /> Download Template
+                </button>
+              </div>
               <input
                 type="file"
                 accept=".csv,text/csv"

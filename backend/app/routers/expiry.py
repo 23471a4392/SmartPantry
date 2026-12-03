@@ -87,6 +87,40 @@ def get_expiry_tracker(
     }
 
 
+@router.post("/discard-expired")
+def discard_all_expired(
+    household_id: int | None = Query(default=None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Batch-discard all expired available ingredients and log FoodWasteRecord entries."""
+    household, _ = get_active_household_membership(user, db, household_id)
+    today = date.today()
+    items = db.query(Ingredient).filter(
+        Ingredient.household_id == household.id,
+        Ingredient.status == "available",
+        Ingredient.quantity > 0,
+        Ingredient.expiry_date.is_not(None),
+        Ingredient.expiry_date < today,
+    ).all()
+
+    discarded_count = 0
+    for item in items:
+        apply_expiry_action(
+            db=db,
+            ingredient=item,
+            user=user,
+            action="discarded",
+            reason="Batch discard of expired inventory",
+        )
+        discarded_count += 1
+
+    return {
+        "message": f"Discarded {discarded_count} expired ingredient(s).",
+        "discarded_count": discarded_count,
+    }
+
+
 @router.post("/{ingredient_id}/action")
 def perform_expiry_action(
     ingredient_id: int,
