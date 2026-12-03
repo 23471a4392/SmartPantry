@@ -65,6 +65,7 @@ def get_dashboard(
         elif exp["days_remaining"] is not None and exp["days_remaining"] <= 7:
             expiring_soon_items.append({"id": item.id, "name": item.name, "category": item.category, "quantity": item.quantity, "unit": item.unit, "expiry_date": item.expiry_date.isoformat() if item.expiry_date else None, **exp})
         if item.quantity <= item.min_quantity:
+            restock_qty = max(1.0, round(max(item.min_quantity * 2 - item.quantity, 1.0), 2))
             low_stock_items.append({
                 "id": item.id,
                 "name": item.name,
@@ -72,6 +73,8 @@ def get_dashboard(
                 "quantity": item.quantity,
                 "unit": item.unit,
                 "min_quantity": item.min_quantity,
+                "storage_location": item.storage_location,
+                "suggested_restock_qty": restock_qty,
             })
 
     expiring_soon_items.sort(key=lambda x: x["priority_score"], reverse=True)
