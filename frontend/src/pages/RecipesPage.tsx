@@ -44,6 +44,7 @@ export function RecipesPage({ initialRecipeId = null }: { initialRecipeId?: numb
   const [difficulty, setDifficulty] = useState('All')
   const [dietary, setDietary] = useState('All')
   const [maxPrepTime, setMaxPrepTime] = useState('')
+  const [sortBy, setSortBy] = useState('recommended')
   const [matchTier, setMatchTier] = useState<'all' | 'ready' | 'expiring' | 'missing'>('all')
   const [favouritesOnly, setFavouritesOnly] = useState(false)
 
@@ -77,6 +78,7 @@ export function RecipesPage({ initialRecipeId = null }: { initialRecipeId?: numb
         meal_type: mealType,
         difficulty,
         dietary,
+        sort_by: sortBy,
         match_tier: matchTier,
         favourites_only: String(favouritesOnly),
       })
@@ -88,7 +90,7 @@ export function RecipesPage({ initialRecipeId = null }: { initialRecipeId?: numb
     } finally {
       setLoading(false)
     }
-  }, [search, cuisine, mealType, difficulty, dietary, maxPrepTime, matchTier, favouritesOnly, showToast])
+  }, [search, cuisine, mealType, difficulty, dietary, maxPrepTime, sortBy, matchTier, favouritesOnly, showToast])
 
   useEffect(() => {
     loadRecipes()
@@ -311,6 +313,12 @@ export function RecipesPage({ initialRecipeId = null }: { initialRecipeId?: numb
             <option value="10">≤ 10m prep</option>
             <option value="15">≤ 15m prep</option>
             <option value="20">≤ 20m prep</option>
+          </select>
+          <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="sp-input flex-1" aria-label="Sort recipes">
+            <option value="recommended">Recommended</option>
+            <option value="fastest">Fastest</option>
+            <option value="fewest_missing">Fewest Missing</option>
+            <option value="highest_match">Highest Match %</option>
           </select>
         </div>
       </div>
