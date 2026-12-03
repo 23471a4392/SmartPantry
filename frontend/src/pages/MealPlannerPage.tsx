@@ -214,6 +214,32 @@ export function MealPlannerPage() {
     }
   }
 
+  const handleCopyDayToNext = async (sourceDate: string) => {
+    const targetDate = addDaysIso(sourceDate, 1)
+    try {
+      const res = await apiFetch<{ message: string }>(
+        `/api/meal-plans/copy-day?source_date=${sourceDate}&target_date=${targetDate}`,
+        { method: 'POST' }
+      )
+      showToast(res.message)
+      loadPlanner()
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Copy day failed', 'error')
+    }
+  }
+
+  const handleClearWeek = async () => {
+    try {
+      const res = await apiFetch<{ message: string }>(`/api/meal-plans/clear-week?week_start=${weekStart}`, {
+        method: 'DELETE',
+      })
+      showToast(res.message)
+      loadPlanner()
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Clear week failed', 'error')
+    }
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
@@ -254,6 +280,13 @@ export function MealPlannerPage() {
           >
             <Copy className="w-3.5 h-3.5" /> Duplicate to Next Week
           </button>
+          <button
+            type="button"
+            onClick={handleClearWeek}
+            className="sp-btn-secondary px-3 py-2 text-xs inline-flex items-center gap-1.5 text-[var(--status-expired)]"
+          >
+            <Trash2 className="w-3.5 h-3.5" /> Clear Pending
+          </button>
         </div>
       </div>
 
@@ -262,11 +295,26 @@ export function MealPlannerPage() {
         <div className="sp-card p-10 text-center text-sm text-[var(--text-muted)]">Loading weekly meal plan...</div>
       ) : (
         <div className="grid sm:grid-cols-2 xl:grid-cols-7 gap-3">
-          {data?.days.map((day) => (
+          {data?.days.map((day) => {
+            const hasDayPlans = data.plans.some((p) => p.plan_date === day.date)
+            return (
             <div key={day.date} className="sp-card p-3 flex flex-col gap-2.5">
-              <div className="pb-2 border-b border-[var(--border-subtle)]">
-                <div className="font-display font-semibold text-sm">{day.day_of_week}</div>
-                <div className="text-[11px] text-[var(--text-muted)] tabular-nums">{day.date}</div>
+              <div className="pb-2 border-b border-[var(--border-subtle)] flex items-start justify-between gap-1">
+                <div>
+                  <div className="font-display font-semibold text-sm">{day.day_of_week}</div>
+                  <div className="text-[11px] text-[var(--text-muted)] tabular-nums">{day.date}</div>
+                </div>
+                {hasDayPlans && (
+                  <button
+                    type="button"
+                    onClick={() => handleCopyDayToNext(day.date)}
+                    title="Copy this day's meals to the next day"
+                    className="p-1 rounded-lg hover:bg-[var(--bg-subtle)] text-[var(--text-muted)]"
+                    aria-label={`Copy ${day.day_of_week} meals to next day`}
+                  >
+                    <Copy className="w-3 h-3" />
+                  </button>
+                )}
               </div>
 
               {MEAL_SLOTS.map((slot) => {
@@ -335,7 +383,8 @@ export function MealPlannerPage() {
                 )
               })}
             </div>
-          ))}
+            )
+          })}
         </div>
       )}
 
