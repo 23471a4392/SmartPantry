@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Activity, Search } from 'lucide-react'
+import { Activity, Download, RotateCcw, Search } from 'lucide-react'
 import { useToast } from '../context/ToastContext'
 import { apiFetch } from '../services/api'
 
@@ -44,13 +44,52 @@ export function ActivityPage() {
     loadLogs()
   }, [loadLogs])
 
+  const handleExportCsv = async () => {
+    try {
+      const params = new URLSearchParams({ search, event_type: eventType })
+      if (dateFrom) params.set('date_from', dateFrom)
+      if (dateTo) params.set('date_to', dateTo)
+      const csv = await apiFetch<string>(`/api/activity/export/csv?${params.toString()}`)
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = 'smartpantry_activity_history.csv'
+      a.click()
+      URL.revokeObjectURL(url)
+      showToast('Exported activity log CSV.')
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Export failed', 'error')
+    }
+  }
+
+  const clearFilters = () => {
+    setSearch('')
+    setEventType('All')
+    setDateFrom('')
+    setDateTo('')
+  }
+
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="font-display text-2xl sm:text-3xl font-semibold">Pantry Activity History</h1>
-        <p className="text-sm text-[var(--text-muted)]">
-          Chronological audit trail of inventory additions, edits, consumption, waste, recipes cooked, and meal planning.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl sm:text-3xl font-semibold">Pantry Activity History</h1>
+          <p className="text-sm text-[var(--text-muted)]">
+            Chronological audit trail of inventory additions, edits, consumption, waste, recipes cooked, and meal planning.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {(search || eventType !== 'All' || dateFrom || dateTo) && (
+            <button type="button" onClick={clearFilters} className="sp-btn-secondary px-3 py-2 text-xs inline-flex items-center gap-1">
+              <RotateCcw className="w-3.5 h-3.5" /> Reset
+            </button>
+          )}
+          <button type="button" onClick={handleExportCsv} className="sp-btn-secondary px-3 py-2 text-xs inline-flex items-center gap-1.5">
+            <Download className="w-3.5 h-3.5" /> Export CSV
+          </button>
+        </div>
       </div>
 
       <div className="sp-card p-3.5 grid sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
