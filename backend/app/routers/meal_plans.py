@@ -240,6 +240,30 @@ def update_meal_plan(
     return _serialize_plan(plan)
 
 
+@router.delete("/clear-week")
+def clear_week_plans(
+    week_start: date | None = Query(default=None),
+    household_id: int | None = Query(default=None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Delete uncompleted planned meals within the specified week."""
+    household, _ = get_active_household_membership(user, db, household_id)
+    monday, sunday = _get_week_bounds(week_start)
+    removed = (
+        db.query(MealPlan)
+        .filter(
+            MealPlan.household_id == household.id,
+            MealPlan.plan_date >= monday,
+            MealPlan.plan_date <= sunday,
+            MealPlan.completed == False,  # noqa: E712
+        )
+        .delete()
+    )
+    db.commit()
+    return {"message": f"Cleared {removed} pending meal(s) for week {monday.isoformat()}.", "cleared_count": removed}
+
+
 @router.delete("/{plan_id}")
 def delete_meal_plan(
     plan_id: int,
@@ -400,3 +424,45 @@ def meal_plan_suggestions(
     evaluated = [evaluate_recipe_match(r, pantry) for r in recipes]
     evaluated.sort(key=lambda r: (r["uses_expiring_ingredients"], r["is_fully_available"], r["recommendation_score"]), reverse=True)
     return {"suggestions": evaluated[:8]}
+
+
+@router.post("/copy-day")
+def copy_day_plans(
+    source_date: date = Query(...),
+    target_date: date = Query(...),
+    household_id: int | None = Query(default=None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Copy all planned meals from source_date onto target_date."""
+    household, _ = get_active_household_membership(user, db, household_id)
+    source_plans = (
+        db.query(MealPlan)
+        .filter(MealPlan.household_id == household.id, MealPlan.plan_date == source_date)
+        .all()
+    )
+    copied = 0
+    for p in source_plans:
+        db.add(MealPlan(
+            household_id=household.id,
+            plan_date=target_date,
+            day_of_week=target_date.strftime("%A"),
+            meal_slot=p.meal_slot,
+            recipe_id=p.recipe_id,
+            custom_meal_name=p.custom_meal_name,
+            servings=p.servings,
+            notes=p.notes,
+            completed=False,
+        ))
+        copied += 1
+
+    db.add(ActivityLog(
+        household_id=household.id,
+        user_id=user.id,
+        actor_name=user.full_name,
+        event_type="meal_plan_day_copied",
+        entity_type="meal_plan",
+        summary=f"Copied {copied} planned meal(s) from {source_date.isoformat()} to {target_date.isoformat()}",
+    ))
+    db.commit()
+    return {"message": f"Copied {copied} meal(s) to {target_date.isoformat()}.", "copied_count": copied}
