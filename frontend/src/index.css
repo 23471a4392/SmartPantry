@@ -1,0 +1,142 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-canvas: #F7F1E5;
+  --bg-surface: #FFFCF6;
+  --bg-subtle: #EFE7D6;
+  --bg-hover: #E8DEC8;
+  --border-subtle: #DDD3BF;
+  --text-primary: #292B26;
+  --text-muted: #63655D;
+  --brand-forest: #183D32;
+  --brand-forest-hover: #215244;
+  --brand-sage: #A8B89A;
+  --accent-terracotta: #C66B4E;
+  --accent-gold: #D4AC63;
+  --status-expired: #B83B3B;
+  --status-urgent: #D97724;
+  --status-upcoming: #C49735;
+  --status-safe: #2E6F4E;
+}
+
+[data-theme='dark'] {
+  --bg-canvas: #161916;
+  --bg-surface: #1F241F;
+  --bg-subtle: #282E28;
+  --bg-hover: #303730;
+  --border-subtle: #384037;
+  --text-primary: #F7F1E5;
+  --text-muted: #B2B6AA;
+  --brand-forest: #245747;
+  --brand-forest-hover: #2D6B58;
+  --brand-sage: #A8B89A;
+  --accent-terracotta: #D67D61;
+  --accent-gold: #DDB975;
+  --status-expired: #E05A5A;
+  --status-urgent: #EC9342;
+  --status-upcoming: #DDB975;
+  --status-safe: #62A87C;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, .font-display {
+  font-family: 'Fraunces', Georgia, serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.sp-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  transition: border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+
+.sp-card-interactive:hover {
+  border-color: var(--brand-sage);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(24, 61, 50, 0.08);
+}
+
+.sp-input {
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  transition: border-color 150ms ease, outline 150ms ease;
+}
+
+.sp-input:focus {
+  outline: 2px solid var(--brand-sage);
+  outline-offset: 1px;
+  border-color: var(--brand-forest);
+}
+
+.sp-btn-primary {
+  background-color: var(--brand-forest);
+  color: #F7F1E5;
+  border-radius: 10px;
+  font-weight: 600;
+  transition: background-color 150ms ease, transform 120ms ease;
+}
+
+.sp-btn-primary:hover:not(:disabled) {
+  background-color: var(--brand-forest-hover);
+}
+
+.sp-btn-primary:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.sp-btn-secondary {
+  background-color: var(--bg-subtle);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  font-weight: 500;
+  transition: background-color 150ms ease;
+}
+
+.sp-btn-secondary:hover:not(:disabled) {
+  background-color: var(--bg-hover);
+}
+
+.sp-btn-terracotta {
+  background-color: var(--accent-terracotta);
+  color: #FFFCF6;
+  border-radius: 10px;
+  font-weight: 600;
+}
+
+/* Print-friendly Grocery Checklist styling */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+  .print-only-full {
+    width: 100% !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+}
