@@ -12,6 +12,7 @@ import {
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { CategoryBadge, RecipeBotanicalThumb } from '../components/CategoryArt'
 import { ExpiryBadge } from '../components/ExpiryBadge'
+import { useToast } from '../context/ToastContext'
 import { apiFetch, formatCurrency } from '../services/api'
 import { ExpiryInfo, PageKey, RecipeMatch } from '../types'
 
@@ -54,6 +55,8 @@ interface DashboardResponse {
     quantity: number
     unit: string
     min_quantity: number
+    storage_location?: string
+    suggested_restock_qty?: number
   }[]
   recommended_recipes: RecipeMatch[]
   consumption_overview: {
@@ -86,6 +89,7 @@ export function DashboardPage({
 }: {
   onNavigate: (page: PageKey, extra?: { recipeId?: number }) => void
 }) {
+  const { showToast } = useToast()
   const [days, setDays] = useState(7)
   const [category, setCategory] = useState('All')
   const [data, setData] = useState<DashboardResponse | null>(null)
@@ -112,6 +116,25 @@ export function DashboardPage({
   }, [loadDashboard])
 
   const currency = data?.household.currency || 'USD'
+
+  const quickRestockToGrocery = async (item: DashboardResponse['low_stock_alerts'][number]) => {
+    try {
+      await apiFetch('/api/grocery/items', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: item.name,
+          category: item.category,
+          quantity: item.suggested_restock_qty || 1,
+          unit: item.unit,
+          source_type: 'low_stock',
+          source_ref: 'Dashboard low-stock alert',
+        }),
+      })
+      showToast(`Added ${item.name} to Grocery List.`)
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to add restock item', 'error')
+    }
+  }
 
   return (
     <div className="space-y-5">
@@ -164,6 +187,14 @@ export function DashboardPage({
               </option>
             ))}
           </select>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('inventory')}
+            className="sp-btn-primary px-3 py-1.5 text-xs"
+          >
+            + Add Stock
+          </button>
         </div>
       </div>
 
@@ -482,6 +513,31 @@ export function DashboardPage({
           </div>
 
           <div className="space-y-2">
+            {data?.low_stock_alerts && data.low_stock_alerts.length > 0 && (
+              <div className="mb-3 pb-3 border-b border-[var(--border-subtle)] space-y-1.5">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--accent-terracotta)]">
+                  Low-Stock Restock Queue
+                </div>
+                {data.low_stock_alerts.slice(0, 3).map((low) => (
+                  <div
+                    key={`low-${low.id}`}
+                    className="flex items-center justify-between px-3 py-1.5 rounded-xl bg-[var(--bg-subtle)]/80 text-xs"
+                  >
+                    <span className="truncate font-medium">
+                      {low.name} ({low.quantity} {low.unit})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => quickRestockToGrocery(low)}
+                      className="sp-btn-secondary px-2 py-1 text-[11px] shrink-0"
+                    >
+                      + Grocery
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
             {data?.recently_added.slice(0, 5).map((item) => (
               <div
                 key={item.id}
