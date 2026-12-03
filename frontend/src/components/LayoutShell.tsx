@@ -455,8 +455,32 @@ export function LayoutShell({ activePage, onNavigate, children }: LayoutShellPro
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto">{children}</main>
+        <main className="flex-1 p-4 pb-20 md:pb-6 sm:p-6 max-w-[1440px] w-full mx-auto">{children}</main>
       </div>
+
+      {/* Mobile Bottom Quick-Nav Bar */}
+      <nav
+        aria-label="Mobile quick navigation"
+        className="no-print md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 backdrop-blur-sm grid grid-cols-5 px-1 py-1.5"
+      >
+        {NAV_ITEMS.slice(0, 5).map(({ key, label, icon: Icon }) => {
+          const active = activePage === key
+          const shortLabel = label.split(' ')[0]
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => handleNavClick(key)}
+              className={`flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-[10px] font-semibold transition-colors ${
+                active ? 'text-[var(--brand-forest)] bg-[var(--bg-subtle)]' : 'text-[var(--text-muted)]'
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+              <span>{shortLabel}</span>
+            </button>
+          )
+        })}
+      </nav>
     </div>
   )
 }
