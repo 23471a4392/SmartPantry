@@ -53,6 +53,7 @@ export function ExpiryPage() {
 
   const [discardTarget, setDiscardTarget] = useState<ExpiryItem | null>(null)
   const [discardReason, setDiscardReason] = useState('Spoiled or past safe quality')
+  const [batchDiscardConfirm, setBatchDiscardConfirm] = useState(false)
 
   const loadExpiry = useCallback(async () => {
     setLoading(true)
@@ -84,6 +85,19 @@ export function ExpiryPage() {
     }
   }
 
+  const handleBatchDiscardExpired = async () => {
+    try {
+      const res = await apiFetch<{ message: string }>('/api/expiry/discard-expired', {
+        method: 'POST',
+      })
+      showToast(res.message)
+      setBatchDiscardConfirm(false)
+      loadExpiry()
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Batch discard failed', 'error')
+    }
+  }
+
   // Build simple 30-day upcoming + recent calendar grid
   const calendarDates = data ? Object.keys(data.calendar).sort() : []
 
@@ -97,7 +111,17 @@ export function ExpiryPage() {
           </p>
         </div>
 
-        <div className="inline-flex rounded-xl bg-[var(--bg-subtle)] p-1 border border-[var(--border-subtle)] w-fit">
+        <div className="flex flex-wrap items-center gap-2">
+          {data && data.counts.expired > 0 && (
+            <button
+              type="button"
+              onClick={() => setBatchDiscardConfirm(true)}
+              className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--status-expired)] text-[var(--status-expired)] hover:bg-[var(--status-expired)] hover:text-white transition-colors inline-flex items-center gap-1.5"
+            >
+              <Trash2 className="w-3.5 h-3.5" /> Discard All Expired ({data.counts.expired})
+            </button>
+          )}
+          <div className="inline-flex rounded-xl bg-[var(--bg-subtle)] p-1 border border-[var(--border-subtle)] w-fit">
           <button
             type="button"
             onClick={() => setView('list')}
@@ -116,6 +140,7 @@ export function ExpiryPage() {
           >
             <Calendar className="w-3.5 h-3.5" /> Expiry Calendar
           </button>
+        </div>
         </div>
       </div>
 
@@ -287,6 +312,29 @@ export function ExpiryPage() {
                 style={{ backgroundColor: 'var(--status-expired)' }}
               >
                 Confirm Discard
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {batchDiscardConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4">
+          <div className="sp-card max-w-md w-full p-5 shadow-xl">
+            <h3 className="font-display text-lg font-semibold">Discard all {data?.counts.expired} expired items?</h3>
+            <p className="text-xs text-[var(--text-muted)] mt-1.5">
+              This clears every expired ingredient from active stock and records corresponding Food Waste Analytics entries.
+            </p>
+            <div className="flex justify-end gap-2 mt-4">
+              <button type="button" onClick={() => setBatchDiscardConfirm(false)} className="sp-btn-secondary px-4 py-2 text-xs">
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleBatchDiscardExpired}
+                className="px-4 py-2 text-xs font-semibold rounded-[10px] text-[#FFFCF6]"
+                style={{ backgroundColor: 'var(--status-expired)' }}
+              >
+                Discard All Expired
               </button>
             </div>
           </div>

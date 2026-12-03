@@ -321,6 +321,24 @@ def export_csv(
     )
 
 
+@router.get("/template/csv")
+def download_csv_template(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Download a formatted CSV template with an example pantry row."""
+    get_active_household_membership(user, db)
+    template = (
+        "name,category,quantity,unit,min_quantity,purchase_date,expiry_date,brand,storage_location,estimated_unit_price,notes\n"
+        f"Organic Carrots,Vegetables,6,pcs,2,{date.today().isoformat()},,LocalFarm,Refrigerator,0.40,Crisp carrots\n"
+    )
+    return Response(
+        content=template,
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="smartpantry_template.csv"'},
+    )
+
+
 class CsvImportBody(BaseModel):
     csv_text: str
 
