@@ -32,6 +32,8 @@ def list_recipes(
     difficulty: str = Query(default="All"),
     dietary: str = Query(default="All"),
     max_prep_time: int | None = Query(default=None, ge=1),
+    max_total_time: int | None = Query(default=None, ge=1),
+    sort_by: str = Query(default="recommended"),
     match_tier: str = Query(default="all"),
     favourites_only: bool = Query(default=False),
     household_id: int | None = Query(default=None),
@@ -78,6 +80,8 @@ def list_recipes(
             continue
         if max_prep_time is not None and r["prep_time_minutes"] > max_prep_time:
             continue
+        if max_total_time is not None and r["total_time_minutes"] > max_total_time:
+            continue
         if favourites_only and not r["is_favourite"]:
             continue
         if match_tier == "ready" and not r["is_fully_available"]:
@@ -93,15 +97,22 @@ def list_recipes(
                 continue
         filtered.append(r)
 
-    filtered.sort(
-        key=lambda r: (
-            r["is_fully_available"],
-            r["uses_expiring_ingredients"],
-            r["recommendation_score"],
-            -r["missing_count"],
-        ),
-        reverse=True,
-    )
+    if sort_by == "fastest":
+        filtered.sort(key=lambda r: (r["total_time_minutes"], -r["availability_percentage"]))
+    elif sort_by == "fewest_missing":
+        filtered.sort(key=lambda r: (r["missing_count"], -r["availability_percentage"]))
+    elif sort_by == "highest_match":
+        filtered.sort(key=lambda r: (r["availability_percentage"], -r["missing_count"]), reverse=True)
+    else:
+        filtered.sort(
+            key=lambda r: (
+                r["is_fully_available"],
+                r["uses_expiring_ingredients"],
+                r["recommendation_score"],
+                -r["missing_count"],
+            ),
+            reverse=True,
+        )
 
     return {
         "recipes": filtered,
