@@ -220,6 +220,62 @@ def add_grocery_item(
     return {"item": _serialize_item(item), "merged": False}
 
 
+def _stock_item_to_pantry(
+    db: Session,
+    household_id: int,
+    item: GroceryItem,
+    user: User,
+    now: datetime,
+    expiry_date: date | None = None,
+    storage_location: str = "Pantry shelf",
+) -> int:
+    """Add or merge a purchased grocery item into active household pantry stock."""
+    pantry_match = db.query(Ingredient).filter(
+        Ingredient.household_id == household_id,
+        Ingredient.normalized_name == item.normalized_name,
+        Ingredient.status == "available",
+    ).first()
+    if pantry_match and pantry_match.unit.lower() == item.unit.lower():
+        pantry_match.quantity = round(pantry_match.quantity + item.quantity, 3)
+        pantry_match.purchase_date = date.today()
+        if expiry_date:
+            pantry_match.expiry_date = expiry_date
+        pantry_match.updated_at = now
+        ing_id = pantry_match.id
+    else:
+        new_ing = Ingredient(
+            household_id=household_id,
+            name=item.name,
+            normalized_name=item.normalized_name,
+            category=item.category,
+            quantity=item.quantity,
+            unit=item.unit,
+            min_quantity=1.0,
+            purchase_date=date.today(),
+            expiry_date=expiry_date,
+            storage_location=storage_location,
+            estimated_unit_price=round(item.estimated_price / max(item.quantity, 1), 2),
+            status="available",
+        )
+        db.add(new_ing)
+        db.flush()
+        ing_id = new_ing.id
+
+    db.add(InventoryTransaction(
+        household_id=household_id,
+        ingredient_id=ing_id,
+        ingredient_name=item.name,
+        category=item.category,
+        action="restocked",
+        quantity_delta=item.quantity,
+        unit=item.unit,
+        estimated_value=item.estimated_price,
+        reason="Moved from purchased grocery list",
+        performed_by=user.full_name,
+    ))
+    return ing_id
+
+
 @router.patch("/items/{item_id}")
 def update_grocery_item(
     item_id: int,
@@ -263,54 +319,92 @@ def update_grocery_item(
         ))
 
         if payload.add_to_pantry:
-            pantry_match = db.query(Ingredient).filter(
-                Ingredient.household_id == household.id,
-                Ingredient.normalized_name == item.normalized_name,
-                Ingredient.status == "available",
-            ).first()
-            if pantry_match and pantry_match.unit.lower() == item.unit.lower():
-                pantry_match.quantity = round(pantry_match.quantity + item.quantity, 3)
-                pantry_match.purchase_date = date.today()
-                if payload.expiry_date:
-                    pantry_match.expiry_date = payload.expiry_date
-                pantry_match.updated_at = now
-                ing_id = pantry_match.id
-            else:
-                new_ing = Ingredient(
-                    household_id=household.id,
-                    name=item.name,
-                    normalized_name=item.normalized_name,
-                    category=item.category,
-                    quantity=item.quantity,
-                    unit=item.unit,
-                    min_quantity=1.0,
-                    purchase_date=date.today(),
-                    expiry_date=payload.expiry_date,
-                    storage_location=payload.storage_location,
-                    estimated_unit_price=round(item.estimated_price / max(item.quantity, 1), 2),
-                    status="available",
-                )
-                db.add(new_ing)
-                db.flush()
-                ing_id = new_ing.id
-
-            db.add(InventoryTransaction(
-                household_id=household.id,
-                ingredient_id=ing_id,
-                ingredient_name=item.name,
-                category=item.category,
-                action="restocked",
-                quantity_delta=item.quantity,
-                unit=item.unit,
-                estimated_value=item.estimated_price,
-                reason="Moved from purchased grocery list",
-                performed_by=user.full_name,
-            ))
+            _stock_item_to_pantry(
+                db,
+                household.id,
+                item,
+                user,
+                now,
+                expiry_date=payload.expiry_date,
+                storage_location=payload.storage_location,
+            )
 
     item.updated_at = now
     db.commit()
     db.refresh(item)
     return _serialize_item(item)
+
+
+@router.post("/lists/{list_id}/stock-purchased")
+def stock_all_purchased_to_pantry(
+    list_id: int,
+    clear_after_stock: bool = Query(default=True),
+    household_id: int | None = Query(default=None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    household, _ = get_active_household_membership(user, db, household_id)
+    glist = db.query(GroceryList).filter(
+        GroceryList.id == list_id,
+        GroceryList.household_id == household.id,
+    ).first()
+    if not glist:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Grocery list not found.")
+
+    purchased_items = db.query(GroceryItem).filter(
+        GroceryItem.grocery_list_id == glist.id,
+        GroceryItem.purchased == True,  # noqa: E712
+    ).all()
+    if not purchased_items:
+        return {"message": "No purchased items to move to pantry.", "stocked_count": 0}
+
+    now = datetime.now(timezone.utc)
+    for item in purchased_items:
+        _stock_item_to_pantry(db, household.id, item, user, now)
+        if clear_after_stock:
+            db.delete(item)
+
+    db.add(ActivityLog(
+        household_id=household.id,
+        user_id=user.id,
+        actor_name=user.full_name,
+        event_type="grocery_batch_stocked",
+        entity_type="grocery_list",
+        entity_id=glist.id,
+        summary=f"Moved {len(purchased_items)} purchased items from '{glist.name}' into pantry",
+    ))
+    db.commit()
+    return {
+        "message": f"Stocked {len(purchased_items)} purchased item(s) into pantry.",
+        "stocked_count": len(purchased_items),
+    }
+
+
+@router.delete("/lists/{list_id}/clear-purchased")
+def clear_purchased_items(
+    list_id: int,
+    household_id: int | None = Query(default=None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    household, _ = get_active_household_membership(user, db, household_id)
+    glist = db.query(GroceryList).filter(
+        GroceryList.id == list_id,
+        GroceryList.household_id == household.id,
+    ).first()
+    if not glist:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Grocery list not found.")
+
+    deleted_count = (
+        db.query(GroceryItem)
+        .filter(
+            GroceryItem.grocery_list_id == glist.id,
+            GroceryItem.purchased == True,  # noqa: E712
+        )
+        .delete()
+    )
+    db.commit()
+    return {"message": f"Cleared {deleted_count} purchased item(s) from checklist.", "cleared_count": deleted_count}
 
 
 @router.delete("/items/{item_id}")
