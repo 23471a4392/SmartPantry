@@ -113,5 +113,12 @@ describe('SmartPantry Frontend Tests', () => {
     expect(screen.getByText('28')).toBeInTheDocument()
     expect(screen.getByText('Pantry Inventory')).toBeInTheDocument()
     expect(screen.getByText('Expiry Tracker')).toBeInTheDocument()
+    expect(screen.getByLabelText('Mobile quick navigation')).toBeInTheDocument()
+
+    // Verify theme toggle updates root data-theme attribute
+    const themeBtn = screen.getByRole('button', { name: 'Toggle color theme' })
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light')
+    fireEvent.click(themeBtn)
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
   })
 })
