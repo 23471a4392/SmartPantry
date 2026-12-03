@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Info, Sparkles } from 'lucide-react'
+import { Download, Info, Sparkles } from 'lucide-react'
 import {
   Bar,
   BarChart,
@@ -66,6 +66,22 @@ export function AnalyticsPage() {
     loadAnalytics()
   }, [loadAnalytics])
 
+  const handleExportReport = async () => {
+    try {
+      const csv = await apiFetch<string>(`/api/analytics/export/csv?days=${days}`)
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `smartpantry_analytics_${days}d.csv`
+      a.click()
+      URL.revokeObjectURL(url)
+      showToast('Exported analytics CSV report.')
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Report export failed', 'error')
+    }
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
@@ -76,19 +92,28 @@ export function AnalyticsPage() {
           </p>
         </div>
 
-        <div className="inline-flex rounded-xl bg-[var(--bg-subtle)] p-1 border border-[var(--border-subtle)] w-fit">
-          {[7, 30, 90, 365].map((d) => (
-            <button
-              key={d}
-              type="button"
-              onClick={() => setDays(d)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
-                days === d ? 'bg-[var(--brand-forest)] text-[#F7F1E5]' : 'text-[var(--text-muted)]'
-              }`}
-            >
-              {d === 365 ? '1 Year' : `${d} Days`}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleExportReport}
+            className="sp-btn-secondary px-3 py-1.5 text-xs inline-flex items-center gap-1.5"
+          >
+            <Download className="w-3.5 h-3.5" /> Export Report CSV
+          </button>
+          <div className="inline-flex rounded-xl bg-[var(--bg-subtle)] p-1 border border-[var(--border-subtle)] w-fit">
+            {[7, 30, 90, 365].map((d) => (
+              <button
+                key={d}
+                type="button"
+                onClick={() => setDays(d)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
+                  days === d ? 'bg-[var(--brand-forest)] text-[#F7F1E5]' : 'text-[var(--text-muted)]'
+                }`}
+              >
+                {d === 365 ? '1 Year' : `${d} Days`}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
