@@ -16,6 +16,7 @@ from app.models import (
     InventoryTransaction,
     MealPlan,
     Recipe,
+    RecipeIngredient,
     User,
 )
 from app.schemas import (
@@ -511,9 +512,20 @@ def global_search(
         .limit(8)
         .all()
     )
+    recipe_id_hits = {
+        row[0]
+        for row in db.query(RecipeIngredient.recipe_id)
+        .filter(RecipeIngredient.ingredient_name.ilike(term))
+        .all()
+    }
     recipes = (
         db.query(Recipe)
-        .filter(Recipe.title.ilike(term) | Recipe.cuisine.ilike(term) | Recipe.description.ilike(term))
+        .filter(
+            Recipe.title.ilike(term)
+            | Recipe.cuisine.ilike(term)
+            | Recipe.description.ilike(term)
+            | Recipe.id.in_(recipe_id_hits)
+        )
         .limit(8)
         .all()
     )
@@ -531,6 +543,7 @@ def global_search(
         .all()
     )
     return {
+        "total_hits": len(ingredients) + len(recipes) + len(groceries) + len(logs),
         "ingredients": [{"id": i.id, "name": i.name, "category": i.category, "quantity": i.quantity, "unit": i.unit} for i in ingredients],
         "recipes": [{"id": r.id, "title": r.title, "cuisine": r.cuisine, "meal_type": r.meal_type} for r in recipes],
         "groceries": [{"id": g.id, "name": g.name, "purchased": g.purchased, "quantity": g.quantity, "unit": g.unit} for g in groceries],
