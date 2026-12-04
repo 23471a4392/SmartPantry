@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.database import get_db
-from app.models import ActivityLog, Ingredient, InventoryTransaction, User
+from app.models import ActivityLog, GroceryItem, GroceryList, Ingredient, InventoryTransaction, User
 from app.schemas import IngredientCreate, IngredientUpdate
 from app.security import get_active_household_membership, get_current_user
 from app.services.csv_service import export_ingredients_csv, import_ingredients_csv
@@ -54,6 +54,7 @@ def list_inventory(
     category: str = Query(default="All"),
     storage_location: str = Query(default="All"),
     status_filter: str = Query(default="available", alias="status"),
+    low_stock_only: bool = Query(default=False),
     sort_by: str = Query(default="expiry_asc"),
     household_id: int | None = Query(default=None),
     user: User = Depends(get_current_user),
@@ -73,6 +74,8 @@ def list_inventory(
         query = query.filter(
             Ingredient.name.ilike(term) | Ingredient.brand.ilike(term) | Ingredient.notes.ilike(term)
         )
+    if low_stock_only:
+        query = query.filter(Ingredient.status == "available", Ingredient.quantity <= Ingredient.min_quantity)
 
     items = query.all()
 
@@ -94,6 +97,54 @@ def list_inventory(
         "items": [serialize_ingredient(i, household.expiry_warning_days) for i in items],
         "total": len(items),
     }
+
+
+@router.post("/restock-low-to-grocery")
+def restock_low_items_to_grocery(
+    household_id: int | None = Query(default=None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Push all low-stock available ingredients into the active grocery list without duplicates."""
+    household, _ = get_active_household_membership(user, db, household_id)
+    low_items = db.query(Ingredient).filter(
+        Ingredient.household_id == household.id,
+        Ingredient.status == "available",
+        Ingredient.quantity <= Ingredient.min_quantity,
+    ).all()
+
+    glist = db.query(GroceryList).filter(GroceryList.household_id == household.id).order_by(GroceryList.id.asc()).first()
+    if not glist:
+        glist = GroceryList(household_id=household.id, name="Weekly Household Groceries", is_active=True)
+        db.add(glist)
+        db.flush()
+
+    added = 0
+    for item in low_items:
+        existing = db.query(GroceryItem).filter(
+            GroceryItem.grocery_list_id == glist.id,
+            GroceryItem.normalized_name == item.normalized_name,
+            GroceryItem.purchased == False,  # noqa: E712
+        ).first()
+        if existing:
+            continue
+        restock_qty = max(1.0, round(max(item.min_quantity * 2 - item.quantity, 1.0), 2))
+        db.add(GroceryItem(
+            grocery_list_id=glist.id,
+            household_id=household.id,
+            name=item.name,
+            normalized_name=item.normalized_name,
+            category=item.category,
+            quantity=restock_qty,
+            unit=item.unit,
+            estimated_price=estimate_item_value(restock_qty, item.unit, item.category, item.estimated_unit_price),
+            source_type="low_stock",
+            source_ref="Bulk low-stock restock",
+        ))
+        added += 1
+
+    db.commit()
+    return {"message": f"Added {added} low-stock item(s) to {glist.name}.", "added_count": added}
 
 
 @router.post("/check-duplicate")
