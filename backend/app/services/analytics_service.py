@@ -163,6 +163,26 @@ def compute_waste_analytics(db: Session, household_id: int, days: int = 30) -> d
             f"Top staple: {frequently_consumed[0]['name']} ({frequently_consumed[0]['count']} consumption logs)."
         )
 
+    # Category consumption vs waste efficiency
+    cat_consumed: dict[str, float] = defaultdict(float)
+    for t in consumed_txs:
+        cat_consumed[t.category] = round(cat_consumed[t.category] + t.estimated_value, 2)
+
+    all_cats = sorted(set(cat_consumed.keys()) | set(wasted_by_cat.keys()))
+    category_efficiency = []
+    for cat in all_cats:
+        c_val = cat_consumed.get(cat, 0.0)
+        w_val = wasted_by_cat[cat]["estimated_cost"] if cat in wasted_by_cat else 0.0
+        denom = c_val + w_val
+        eff = round((c_val / denom) * 100, 1) if denom > 0 else 100.0
+        category_efficiency.append({
+            "category": cat,
+            "consumed_value": c_val,
+            "wasted_value": w_val,
+            "efficiency_percentage": eff,
+        })
+    category_efficiency.sort(key=lambda x: x["consumed_value"] + x["wasted_value"], reverse=True)
+
     return {
         "period_days": days,
         "total_ingredients_consumed": total_consumed_events,
@@ -172,6 +192,7 @@ def compute_waste_analytics(db: Session, household_id: int, days: int = 30) -> d
         "estimated_money_wasted": estimated_money_wasted,
         "food_utilization_percentage": utilization_pct,
         "most_wasted_categories": most_wasted_categories,
+        "category_efficiency": category_efficiency,
         "monthly_wastage_trends": monthly_wastage_trends,
         "frequently_consumed_ingredients": frequently_consumed,
         "grocery_purchase_trends": grocery_purchase_trends,
