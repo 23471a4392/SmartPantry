@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react'
 import { RecipeBotanicalThumb } from '../components/CategoryArt'
+import { RecipeStepTimer } from '../components/RecipeStepTimer'
 import { useToast } from '../context/ToastContext'
 import { apiFetch } from '../services/api'
 import { RecipeMatch } from '../types'
@@ -578,7 +579,10 @@ export function RecipesPage({ initialRecipeId = null }: { initialRecipeId?: numb
                     <div className="flex-1">
                       <p>{step.instruction_text}</p>
                       {step.duration_minutes > 0 && (
-                        <span className="text-[11px] text-[var(--text-muted)]">~{step.duration_minutes} min</span>
+                        <div className="flex items-center gap-3 mt-1">
+                          <span className="text-[11px] text-[var(--text-muted)]">~{step.duration_minutes} min</span>
+                          <RecipeStepTimer minutes={step.duration_minutes} />
+                        </div>
                       )}
                     </div>
                   </li>
