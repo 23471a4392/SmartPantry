@@ -11,7 +11,7 @@ All tasks are tracked truthfully against actual implemented and verified code.
 ## Phase 2: Backend Foundation, Auth & Database
 - [x] Configure SQLAlchemy models for all 17 normalized tables
 - [x] Implement real password hashing (`scrypt`), session tokens, and household RBAC (`owner` / `member`)
-- [x] Implement realistic seed data generator (household, starter inventory, 28 multi-cuisine recipes, sample waste/consumption history, grocery list, meal plans)
+- [x] Implement realistic seed data generator (household, starter inventory, 32 multi-cuisine starter recipes, sample waste/consumption history, grocery list, meal plans)
 - [x] Build Pydantic schemas and centralized error handling
 
 ## Phase 3: Core Modules Backend APIs
@@ -38,9 +38,9 @@ All tasks are tracked truthfully against actual implemented and verified code.
 - [x] Activity History, Household Management, User Profile & Settings pages
 
 ## Phase 5: Verification, Testing & Delivery
-- [x] Write comprehensive Pytest backend test suite covering required workflows (8/8 passed)
-- [x] Write frontend Vitest + React Testing Library tests (3/3 passed) and verify production build (`tsc -b && vite build`)
+- [x] Write comprehensive Pytest backend test suite covering workflows, intelligence units, expiry logic, security, and exports (44/44 passed)
+- [x] Write frontend Vitest + React Testing Library tests (9/9 passed) and verify production build (`tsc -b && vite build`)
 - [x] Verify live SQLite persistence across backend server restart
 - [ ] Complete interactive browser walkthrough across all desktop & mobile viewports (browser subagent was canceled by user mid-run)
 - [x] Create Windows launch scripts (`START_WEBSITE.bat`, `STOP_WEBSITE.bat`) and documentation (`README.md`, `API_DOCUMENTATION.md`, `TESTING.md`, `CONTRIBUTING.md`, `CHANGELOG.md`)
-- [ ] Push local commits & Pull Requests to existing SmartPantry GitHub remote (pending repository URL from user)
+- [x] Publish `main` and deliver verified feature & test Pull Requests to `23471a4392/SmartPantry` on GitHub
