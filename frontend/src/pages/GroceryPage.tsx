@@ -252,6 +252,17 @@ export function GroceryPage() {
     }
   }
 
+  const handleDeleteCurrentList = async () => {
+    if (!activeListId || lists.length <= 1) return
+    try {
+      const res = await apiFetch<{ message: string }>(`/api/grocery/lists/${activeListId}`, { method: 'DELETE' })
+      showToast(res.message)
+      setActiveListId(null)
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to delete list', 'error')
+    }
+  }
+
   const pendingItems = data?.items.filter((i) => !i.purchased) || []
   const purchasedItems = data?.items.filter((i) => i.purchased) || []
 
@@ -292,6 +303,15 @@ export function GroceryPage() {
           >
             <Plus className="w-3.5 h-3.5" /> New List
           </button>
+          {lists.length > 1 && (
+            <button
+              type="button"
+              onClick={handleDeleteCurrentList}
+              className="sp-btn-secondary px-3 py-2 text-xs text-[var(--status-expired)] inline-flex items-center gap-1"
+            >
+              <Trash2 className="w-3.5 h-3.5" /> Delete List
+            </button>
+          )}
           <button
             type="button"
             onClick={() => window.print()}
