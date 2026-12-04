@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, Header, HTTPException, status
 from sqlalchemy.orm import Session
 
@@ -142,6 +143,58 @@ def logout(
         db.query(SessionToken).filter(SessionToken.token_hash == hash_token(raw)).delete()
         db.commit()
     return {"message": f"Signed out {user.full_name}."}
+
+
+@router.get("/sessions")
+def list_active_sessions(
+    authorization: str | None = Header(default=None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    current_hash = None
+    if authorization and authorization.startswith("Bearer "):
+        current_hash = hash_token(authorization.removeprefix("Bearer ").strip())
+
+    now = datetime.now(timezone.utc)
+    rows = (
+        db.query(SessionToken)
+        .filter(SessionToken.user_id == user.id)
+        .order_by(SessionToken.created_at.desc())
+        .all()
+    )
+    active = []
+    for s in rows:
+        exp = s.expires_at if s.expires_at.tzinfo else s.expires_at.replace(tzinfo=timezone.utc)
+        if exp > now:
+            active.append(
+                {
+                    "id": s.id,
+                    "created_at": s.created_at.isoformat(),
+                    "expires_at": exp.isoformat(),
+                    "is_current": current_hash == s.token_hash,
+                }
+            )
+    return {"active_sessions_count": len(active), "sessions": active}
+
+
+@router.post("/logout-all")
+def logout_all_sessions(
+    keep_current: bool = False,
+    authorization: str | None = Header(default=None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    query = db.query(SessionToken).filter(SessionToken.user_id == user.id)
+    if keep_current and authorization and authorization.startswith("Bearer "):
+        current_hash = hash_token(authorization.removeprefix("Bearer ").strip())
+        query = query.filter(SessionToken.token_hash != current_hash)
+
+    revoked_count = query.delete(synchronize_session=False)
+    db.commit()
+    return {
+        "revoked_count": int(revoked_count),
+        "message": f"Signed out {revoked_count} active session(s).",
+    }
 
 
 @router.get("/me")

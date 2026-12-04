@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react'
-import { Download, KeyRound, Moon, Plus, Sun, Trash2, User } from 'lucide-react'
+import { Download, KeyRound, LogOut, Moon, Plus, Sun, Trash2, User } from 'lucide-react'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
@@ -23,10 +23,11 @@ interface UnitRow {
 }
 
 export function SettingsPage() {
-  const { user, refreshUser } = useAuth()
+  const { user, refreshUser, logout } = useAuth()
   const { theme, setTheme } = useTheme()
   const { showToast } = useToast()
   const isOwner = user?.active_role === 'owner'
+  const [activeSessionsCount, setActiveSessionsCount] = useState<number>(1)
 
   const [fullName, setFullName] = useState(user?.full_name || '')
   const [currency, setCurrency] = useState(user?.currency || 'USD')
@@ -46,12 +47,14 @@ export function SettingsPage() {
 
   const loadSettings = useCallback(async () => {
     try {
-      const [cRes, uRes] = await Promise.all([
+      const [cRes, uRes, sRes] = await Promise.all([
         apiFetch<{ categories: CategoryRow[] }>('/api/settings/categories'),
         apiFetch<{ units: UnitRow[] }>('/api/settings/units'),
+        apiFetch<{ active_sessions_count: number }>('/api/auth/sessions'),
       ])
       setCategories(cRes.categories)
       setUnits(uRes.units)
+      setActiveSessionsCount(sRes.active_sessions_count)
     } catch {
       // ignore
     }
@@ -159,6 +162,16 @@ export function SettingsPage() {
       showToast('Cleared household pantry, grocery, meal plan, and waste records.')
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to clear data', 'error')
+    }
+  }
+
+  const handleLogoutAllSessions = async () => {
+    try {
+      await apiFetch('/api/auth/logout-all', { method: 'POST' })
+      showToast('Signed out from all active sessions.')
+      await logout()
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Failed to sign out all sessions', 'error')
     }
   }
 
@@ -292,9 +305,19 @@ export function SettingsPage() {
             </div>
           </div>
 
-          <button type="submit" className="sp-btn-secondary px-4 py-2 text-xs">
-            Update Password
-          </button>
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <button type="submit" className="sp-btn-secondary px-4 py-2 text-xs">
+              Update Password
+            </button>
+            <button
+              type="button"
+              onClick={handleLogoutAllSessions}
+              className="px-3.5 py-2 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[var(--status-expired)] hover:text-[var(--status-expired)]"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              Sign Out All Sessions ({activeSessionsCount})
+            </button>
+          </div>
         </form>
 
         {/* Custom Categories */}
