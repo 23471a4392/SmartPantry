@@ -240,6 +240,19 @@ export function MealPlannerPage() {
     }
   }
 
+  const handleAutoFillDinners = async () => {
+    try {
+      const res = await apiFetch<{ message: string }>(
+        `/api/meal-plans/auto-fill?week_start=${weekStart}&meal_slot=dinner`,
+        { method: 'POST' }
+      )
+      showToast(res.message)
+      loadPlanner()
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Auto-fill failed', 'error')
+    }
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
@@ -273,6 +286,13 @@ export function MealPlannerPage() {
             </button>
           </div>
 
+          <button
+            type="button"
+            onClick={handleAutoFillDinners}
+            className="sp-btn-primary px-3 py-2 text-xs inline-flex items-center gap-1.5"
+          >
+            <Sparkles className="w-3.5 h-3.5" /> Auto-Fill Dinners
+          </button>
           <button
             type="button"
             onClick={handleDuplicateToNextWeek}
