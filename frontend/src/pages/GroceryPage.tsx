@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react'
-import { Check, Edit3, Plus, Printer, ShoppingBag, Sparkles, Trash2, X } from 'lucide-react'
+import { Check, Edit3, Minus, Plus, Printer, ShoppingBag, Sparkles, Trash2, X } from 'lucide-react'
 import { CategoryBadge } from '../components/CategoryArt'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { useAuth } from '../context/AuthContext'
@@ -151,6 +151,20 @@ export function GroceryPage() {
       loadGrocery()
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Update failed', 'error')
+    }
+  }
+
+  const adjustItemQuantity = async (item: GroceryItem, delta: number) => {
+    const nextQty = Math.max(0.5, Number((item.quantity + delta).toFixed(2)))
+    if (nextQty === item.quantity) return
+    try {
+      await apiFetch(`/api/grocery/items/${item.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ quantity: nextQty }),
+      })
+      loadGrocery()
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Failed to adjust quantity', 'error')
     }
   }
 
@@ -492,6 +506,28 @@ export function GroceryPage() {
                           </div>
 
                           <div className="no-print flex items-center gap-2">
+                            <div className="inline-flex items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
+                              <button
+                                type="button"
+                                disabled={item.quantity <= 0.5}
+                                onClick={() => adjustItemQuantity(item, item.quantity > 1 ? -1 : -0.5)}
+                                className="p-1 hover:bg-[var(--bg-hover)] rounded-l-lg disabled:opacity-40"
+                                aria-label={`Decrease quantity for ${item.name}`}
+                              >
+                                <Minus className="w-3 h-3" />
+                              </button>
+                              <span className="px-1.5 text-[11px] font-semibold tabular-nums">
+                                {item.quantity}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => adjustItemQuantity(item, 1)}
+                                className="p-1 hover:bg-[var(--bg-hover)] rounded-r-lg"
+                                aria-label={`Increase quantity for ${item.name}`}
+                              >
+                                <Plus className="w-3 h-3" />
+                              </button>
+                            </div>
                             <span className="text-xs font-semibold tabular-nums">
                               {formatCurrency(item.estimated_price, currency)}
                             </span>
