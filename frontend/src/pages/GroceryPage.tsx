@@ -646,6 +646,27 @@ export function GroceryPage() {
               </div>
             )}
           </div>
+
+          {pendingItems.length > 0 && (
+            <div className="sp-card p-4">
+              <h2 className="font-display text-base font-semibold mb-2">Estimated Spend by Category</h2>
+              <div className="space-y-1.5 text-xs">
+                {Object.entries(
+                  pendingItems.reduce<Record<string, number>>((acc, item) => {
+                    acc[item.category] = (acc[item.category] || 0) + item.estimated_price
+                    return acc
+                  }, {})
+                )
+                  .sort((a, b) => b[1] - a[1])
+                  .map(([cat, cost]) => (
+                    <div key={cat} className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-[var(--bg-subtle)]/60">
+                      <span>{cat}</span>
+                      <span className="font-semibold tabular-nums">{formatCurrency(cost, currency)}</span>
+                    </div>
+                  ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
