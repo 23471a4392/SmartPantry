@@ -147,6 +147,35 @@ def restock_low_items_to_grocery(
     return {"message": f"Added {added} low-stock item(s) to {glist.name}.", "added_count": added}
 
 
+@router.get("/storage-summary")
+def get_storage_zone_summary(
+    household_id: int | None = Query(default=None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Aggregate available ingredient counts and estimated stock value per storage zone."""
+    household, _ = get_active_household_membership(user, db, household_id)
+    items = db.query(Ingredient).filter(
+        Ingredient.household_id == household.id,
+        Ingredient.status == "available",
+        Ingredient.quantity > 0,
+    ).all()
+
+    zones: dict[str, dict] = {}
+    for item in items:
+        z = zones.setdefault(
+            item.storage_location,
+            {"storage_location": item.storage_location, "item_count": 0, "estimated_value": 0.0},
+        )
+        z["item_count"] += 1
+        z["estimated_value"] = round(
+            z["estimated_value"] + estimate_item_value(item.quantity, item.unit, item.category, item.estimated_unit_price),
+            2,
+        )
+
+    return {"zones": sorted(zones.values(), key=lambda x: x["item_count"], reverse=True)}
+
+
 @router.post("/check-duplicate")
 def check_duplicate(
     name: str = Query(min_length=1),

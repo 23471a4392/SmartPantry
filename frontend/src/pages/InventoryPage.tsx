@@ -355,6 +355,29 @@ export function InventoryPage({ initialSearch = '' }: { initialSearch?: string }
         </div>
       </div>
 
+      {/* Storage Zone Quick Filter Chips */}
+      {!loading && items.length > 0 && (
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+          {STORAGE_LOCATIONS.map((loc) => {
+            const count = items.filter((i) => i.storage_location === loc).length
+            const active = locationFilter === loc
+            return (
+              <button
+                key={loc}
+                type="button"
+                onClick={() => setLocationFilter(active ? 'All' : loc)}
+                className={`sp-card px-3 py-2 text-left transition-colors ${
+                  active ? 'border-[var(--brand-forest)] bg-[var(--bg-subtle)]' : ''
+                }`}
+              >
+                <div className="text-[11px] text-[var(--text-muted)] truncate">{loc}</div>
+                <div className="font-display text-lg font-semibold tabular-nums">{count}</div>
+              </button>
+            )
+          })}
+        </div>
+      )}
+
       {/* Filters Bar */}
       <div className="sp-card p-3.5 flex flex-wrap items-center gap-2.5">
         <div className="relative flex-1 min-w-[200px]">
