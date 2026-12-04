@@ -469,3 +469,33 @@ def delete_grocery_item(
     db.delete(item)
     db.commit()
     return {"message": f"Removed {name} from grocery list."}
+
+
+@router.get("/estimate-breakdown")
+def get_grocery_estimate_breakdown(
+    grocery_list_id: int | None = Query(default=None),
+    household_id: int | None = Query(default=None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Return estimated pending and purchased grocery spend grouped by category."""
+    household, _ = get_active_household_membership(user, db, household_id)
+    query = db.query(GroceryItem).filter(GroceryItem.household_id == household.id)
+    if grocery_list_id:
+        query = query.filter(GroceryItem.grocery_list_id == grocery_list_id)
+    items = query.all()
+
+    by_cat: dict[str, dict] = {}
+    for item in items:
+        entry = by_cat.setdefault(
+            item.category,
+            {"category": item.category, "pending_count": 0, "pending_cost": 0.0, "purchased_cost": 0.0},
+        )
+        if item.purchased:
+            entry["purchased_cost"] = round(entry["purchased_cost"] + item.estimated_price, 2)
+        else:
+            entry["pending_count"] += 1
+            entry["pending_cost"] = round(entry["pending_cost"] + item.estimated_price, 2)
+
+    categories = sorted(by_cat.values(), key=lambda x: x["pending_cost"] + x["purchased_cost"], reverse=True)
+    return {"categories": categories}
