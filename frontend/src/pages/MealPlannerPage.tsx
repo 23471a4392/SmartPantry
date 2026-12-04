@@ -290,6 +290,34 @@ export function MealPlannerPage() {
         </div>
       </div>
 
+      {/* Weekly Summary Pills */}
+      {data && (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="sp-card p-3">
+            <div className="text-[11px] text-[var(--text-muted)]">Planned Meals</div>
+            <div className="font-display text-xl font-semibold tabular-nums">{data.plans.length}</div>
+          </div>
+          <div className="sp-card p-3">
+            <div className="text-[11px] text-[var(--text-muted)]">Completed</div>
+            <div className="font-display text-xl font-semibold tabular-nums text-[var(--status-safe)]">
+              {data.plans.filter((p) => p.completed).length} / {data.plans.length}
+            </div>
+          </div>
+          <div className="sp-card p-3">
+            <div className="text-[11px] text-[var(--text-muted)]">Total Servings</div>
+            <div className="font-display text-xl font-semibold tabular-nums">
+              {data.plans.reduce((acc, p) => acc + p.servings, 0)}
+            </div>
+          </div>
+          <div className="sp-card p-3">
+            <div className="text-[11px] text-[var(--text-muted)]">Est. Cooking Time</div>
+            <div className="font-display text-xl font-semibold tabular-nums">
+              {data.plans.reduce((acc, p) => acc + p.total_time_minutes, 0)} min
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Monday - Sunday Grid */}
       {loading ? (
         <div className="sp-card p-10 text-center text-sm text-[var(--text-muted)]">Loading weekly meal plan...</div>

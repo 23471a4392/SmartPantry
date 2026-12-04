@@ -466,3 +466,40 @@ def copy_day_plans(
     ))
     db.commit()
     return {"message": f"Copied {copied} meal(s) to {target_date.isoformat()}.", "copied_count": copied}
+
+
+@router.get("/week-summary")
+def get_week_summary(
+    week_start: date | None = Query(default=None),
+    household_id: int | None = Query(default=None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Return completion, cuisine diversity, servings, and estimated cooking time for the week."""
+    household, _ = get_active_household_membership(user, db, household_id)
+    monday, sunday = _get_week_bounds(week_start)
+    plans = (
+        db.query(MealPlan)
+        .options(joinedload(MealPlan.recipe))
+        .filter(
+            MealPlan.household_id == household.id,
+            MealPlan.plan_date >= monday,
+            MealPlan.plan_date <= sunday,
+        )
+        .all()
+    )
+    total = len(plans)
+    completed = sum(1 for p in plans if p.completed)
+    cuisines = sorted({p.recipe.cuisine for p in plans if p.recipe})
+    total_servings = sum(p.servings for p in plans)
+    total_cook_minutes = sum((p.recipe.prep_time_minutes + p.recipe.cook_time_minutes) for p in plans if p.recipe)
+
+    return {
+        "week_start": monday.isoformat(),
+        "total_meals": total,
+        "completed_meals": completed,
+        "completion_percentage": round((completed / total) * 100, 1) if total > 0 else 0.0,
+        "unique_cuisines": cuisines,
+        "total_servings": total_servings,
+        "estimated_total_minutes": total_cook_minutes,
+    }
