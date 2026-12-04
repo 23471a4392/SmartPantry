@@ -223,6 +223,36 @@ def create_recipe(
     return evaluate_recipe_match(recipe, pantry, set())
 
 
+@router.delete("/{recipe_id}")
+def delete_custom_recipe(
+    recipe_id: int,
+    household_id: int | None = Query(default=None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Delete a custom household recipe while protecting built-in starter recipes."""
+    household, _ = get_active_household_membership(user, db, household_id)
+    recipe = db.query(Recipe).filter(Recipe.id == recipe_id).first()
+    if not recipe:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Recipe not found.")
+    if recipe.is_starter or recipe.household_id != household.id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Built-in starter recipes cannot be deleted.")
+
+    title = recipe.title
+    db.delete(recipe)
+    db.add(ActivityLog(
+        household_id=household.id,
+        user_id=user.id,
+        actor_name=user.full_name,
+        event_type="recipe_deleted",
+        entity_type="recipe",
+        entity_id=recipe_id,
+        summary=f"Deleted custom recipe '{title}'",
+    ))
+    db.commit()
+    return {"message": f"Deleted custom recipe '{title}'."}
+
+
 @router.post("/{recipe_id}/favourite")
 def toggle_favourite(
     recipe_id: int,

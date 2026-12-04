@@ -10,6 +10,7 @@ import {
   Search,
   ShoppingCart,
   Sparkles,
+  Trash2,
   Utensils,
   X,
 } from 'lucide-react'
@@ -212,6 +213,17 @@ export function RecipesPage({ initialRecipeId = null }: { initialRecipeId?: numb
       loadRecipes()
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to create recipe', 'error')
+    }
+  }
+
+  const handleDeleteCustomRecipe = async (recipe: RecipeMatch) => {
+    try {
+      await apiFetch(`/api/recipes/${recipe.id}`, { method: 'DELETE' })
+      showToast(`Deleted custom recipe "${recipe.title}".`)
+      setSelectedRecipe(null)
+      loadRecipes()
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to delete recipe', 'error')
     }
   }
 
@@ -592,14 +604,25 @@ export function RecipesPage({ initialRecipeId = null }: { initialRecipeId?: numb
 
             {/* Footer Actions */}
             <div className="mt-5 pt-4 border-t border-[var(--border-subtle)] flex flex-wrap justify-between gap-2.5">
-              <button
-                type="button"
-                onClick={(e) => toggleFavourite(selectedRecipe.id, e)}
-                className="sp-btn-secondary px-4 py-2 text-xs inline-flex items-center gap-1.5"
-              >
-                <Heart className="w-4 h-4" />
-                {selectedRecipe.is_favourite ? 'Favourited' : 'Save Favourite'}
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={(e) => toggleFavourite(selectedRecipe.id, e)}
+                  className="sp-btn-secondary px-4 py-2 text-xs inline-flex items-center gap-1.5"
+                >
+                  <Heart className="w-4 h-4" />
+                  {selectedRecipe.is_favourite ? 'Favourited' : 'Save Favourite'}
+                </button>
+                {!selectedRecipe.is_starter && (
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteCustomRecipe(selectedRecipe)}
+                    className="px-3 py-2 text-xs font-semibold rounded-[10px] border border-[var(--status-expired)] text-[var(--status-expired)] hover:bg-[var(--status-expired)] hover:text-white inline-flex items-center gap-1"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" /> Delete
+                  </button>
+                )}
+              </div>
 
               <div className="flex flex-wrap gap-2">
                 {selectedRecipe.missing_ingredients.length > 0 && (
