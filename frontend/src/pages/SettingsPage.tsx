@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react'
-import { KeyRound, Moon, Plus, Sun, Trash2, User } from 'lucide-react'
+import { Download, KeyRound, Moon, Plus, Sun, Trash2, User } from 'lucide-react'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
@@ -162,13 +162,40 @@ export function SettingsPage() {
     }
   }
 
+  const handleExportBackup = async () => {
+    try {
+      const backup = await apiFetch<Record<string, unknown>>('/api/settings/export/json')
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = 'smartpantry_household_backup.json'
+      a.click()
+      URL.revokeObjectURL(url)
+      showToast('Exported household JSON backup.')
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Backup export failed', 'error')
+    }
+  }
+
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="font-display text-2xl sm:text-3xl font-semibold">Profile &amp; Settings</h1>
-        <p className="text-sm text-[var(--text-muted)]">
-          Manage your profile, appearance mode, custom pantry categories, and measurement units.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl sm:text-3xl font-semibold">Profile &amp; Settings</h1>
+          <p className="text-sm text-[var(--text-muted)]">
+            Manage your profile, appearance mode, custom pantry categories, and measurement units.
+          </p>
+        </div>
+        {isOwner && (
+          <button
+            type="button"
+            onClick={handleExportBackup}
+            className="sp-btn-secondary px-3.5 py-2 text-xs inline-flex items-center gap-1.5 w-fit"
+          >
+            <Download className="w-3.5 h-3.5" /> Export Household Backup (JSON)
+          </button>
+        )}
       </div>
 
       <div className="grid lg:grid-cols-12 gap-4">
