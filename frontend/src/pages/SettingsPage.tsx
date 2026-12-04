@@ -31,6 +31,7 @@ export function SettingsPage() {
 
   const [fullName, setFullName] = useState(user?.full_name || '')
   const [currency, setCurrency] = useState(user?.currency || 'USD')
+  const [avatarColor, setAvatarColor] = useState(user?.avatar_color || '#183D32')
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
 
@@ -73,6 +74,7 @@ export function SettingsPage() {
           full_name: fullName,
           currency,
           preferred_theme: theme,
+          avatar_color: avatarColor,
         }),
       })
       await refreshUser()
@@ -266,6 +268,36 @@ export function SettingsPage() {
               >
                 <Moon className="w-3.5 h-3.5" /> Charcoal Botanical (Dark)
               </button>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold mb-1.5">Avatar Accent Color</label>
+            <div className="flex flex-wrap items-center gap-2">
+              {[
+                { hex: '#183D32', label: 'Deep Forest' },
+                { hex: '#C66B4E', label: 'Terracotta' },
+                { hex: '#D4AC63', label: 'Muted Gold' },
+                { hex: '#2E6F4E', label: 'Herb Green' },
+                { hex: '#6F8763', label: 'Sage Leaf' },
+                { hex: '#292B26', label: 'Charcoal' },
+              ].map((swatch) => {
+                const selected = avatarColor.toLowerCase() === swatch.hex.toLowerCase()
+                return (
+                  <button
+                    key={swatch.hex}
+                    type="button"
+                    onClick={() => setAvatarColor(swatch.hex)}
+                    title={swatch.label}
+                    aria-label={`Select avatar color ${swatch.label}`}
+                    aria-pressed={selected}
+                    className={`w-7 h-7 rounded-full border-2 transition-transform ${
+                      selected ? 'scale-110 ring-2 ring-[var(--brand-forest)] ring-offset-2' : 'border-transparent hover:scale-105'
+                    }`}
+                    style={{ backgroundColor: swatch.hex }}
+                  />
+                )
+              })}
             </div>
           </div>
 
