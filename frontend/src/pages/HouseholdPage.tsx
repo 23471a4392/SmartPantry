@@ -110,6 +110,18 @@ export function HouseholdPage() {
     }
   }
 
+  const toggleDietaryPreset = (preset: string) => {
+    const current = hhPrefs
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+    const exists = current.some((p) => p.toLowerCase() === preset.toLowerCase())
+    const next = exists
+      ? current.filter((p) => p.toLowerCase() !== preset.toLowerCase())
+      : [...current, preset]
+    setHhPrefs(next.join(', '))
+  }
+
   const handleCreateHousehold = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!newHhName.trim()) return
@@ -261,6 +273,30 @@ export function HouseholdPage() {
               placeholder="e.g. Vegetarian, High-Protein"
               className="sp-input w-full disabled:opacity-60"
             />
+            <div className="flex flex-wrap gap-1.5 mt-2">
+              {['Vegetarian', 'Vegan', 'Gluten-Free', 'Dairy-Free', 'High-Protein', 'Zero-Waste'].map((preset) => {
+                const active = hhPrefs
+                  .split(',')
+                  .map((s) => s.trim().toLowerCase())
+                  .includes(preset.toLowerCase())
+                return (
+                  <button
+                    key={preset}
+                    type="button"
+                    disabled={!isOwner}
+                    onClick={() => toggleDietaryPreset(preset)}
+                    aria-pressed={active}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors disabled:opacity-50 ${
+                      active
+                        ? 'bg-[var(--brand-forest)] text-[#F7F1E5] border-[var(--brand-forest)]'
+                        : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--brand-forest)]'
+                    }`}
+                  >
+                    {active ? `✓ ${preset}` : `+ ${preset}`}
+                  </button>
+                )
+              })}
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
