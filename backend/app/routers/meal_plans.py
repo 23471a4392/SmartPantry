@@ -503,3 +503,71 @@ def get_week_summary(
         "total_servings": total_servings,
         "estimated_total_minutes": total_cook_minutes,
     }
+
+
+@router.post("/auto-fill")
+def auto_fill_open_dinners(
+    week_start: date | None = Query(default=None),
+    meal_slot: str = Query(default="dinner", pattern="^(breakfast|lunch|snacks|dinner)$"),
+    household_id: int | None = Query(default=None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Automatically assign top pantry-matched and expiring-rescue recipes to open slots in the week."""
+    household, _ = get_active_household_membership(user, db, household_id)
+    monday, sunday = _get_week_bounds(week_start)
+
+    existing = (
+        db.query(MealPlan)
+        .filter(
+            MealPlan.household_id == household.id,
+            MealPlan.plan_date >= monday,
+            MealPlan.plan_date <= sunday,
+            MealPlan.meal_slot == meal_slot,
+        )
+        .all()
+    )
+    occupied_dates = {p.plan_date for p in existing}
+
+    pantry = db.query(Ingredient).filter(
+        Ingredient.household_id == household.id,
+        Ingredient.status == "available",
+        Ingredient.quantity > 0,
+    ).all()
+    recipes = db.query(Recipe).options(joinedload(Recipe.ingredients), joinedload(Recipe.instructions)).all()
+    evaluated = [evaluate_recipe_match(r, pantry) for r in recipes]
+    evaluated.sort(
+        key=lambda r: (r["uses_expiring_ingredients"], r["is_fully_available"], r["recommendation_score"]),
+        reverse=True,
+    )
+
+    if not evaluated:
+        return {"message": "No recipes available for auto-fill.", "added_count": 0}
+
+    added = 0
+    for i in range(7):
+        day_date = monday + timedelta(days=i)
+        if day_date in occupied_dates:
+            continue
+        pick = evaluated[added % len(evaluated)]
+        db.add(MealPlan(
+            household_id=household.id,
+            plan_date=day_date,
+            day_of_week=day_date.strftime("%A"),
+            meal_slot=meal_slot,
+            recipe_id=pick["id"],
+            servings=pick["base_servings"],
+            notes="Auto-filled from pantry match",
+        ))
+        added += 1
+
+    db.add(ActivityLog(
+        household_id=household.id,
+        user_id=user.id,
+        actor_name=user.full_name,
+        event_type="meal_plan_autofilled",
+        entity_type="meal_plan",
+        summary=f"Auto-filled {added} open {meal_slot} slot(s) for week {monday.isoformat()}",
+    ))
+    db.commit()
+    return {"message": f"Auto-filled {added} open {meal_slot} slot(s).", "added_count": added}
