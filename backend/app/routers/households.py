@@ -412,6 +412,63 @@ def delete_unit(
     return {"message": f"Deleted unit {unit.name}."}
 
 
+@router.get("/api/settings/export/json")
+def export_household_json_backup(
+    household_id: int | None = Query(default=None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Export complete household inventory, groceries, meal plans, and custom definitions (owner only)."""
+    household, membership = get_active_household_membership(user, db, household_id)
+    require_household_owner(membership)
+
+    ingredients = db.query(Ingredient).filter(Ingredient.household_id == household.id).all()
+    groceries = db.query(GroceryItem).filter(GroceryItem.household_id == household.id).all()
+    plans = db.query(MealPlan).filter(MealPlan.household_id == household.id).all()
+    categories = db.query(CustomCategory).filter(CustomCategory.household_id == household.id).all()
+    units = db.query(CustomUnit).filter(CustomUnit.household_id == household.id).all()
+
+    return {
+        "exported_at": date.today().isoformat(),
+        "household": {
+            "id": household.id,
+            "name": household.name,
+            "description": household.description,
+            "dietary_preferences": household.dietary_preferences or [],
+            "default_currency": household.default_currency,
+        },
+        "ingredients": [
+            {
+                "name": i.name,
+                "category": i.category,
+                "quantity": i.quantity,
+                "unit": i.unit,
+                "storage_location": i.storage_location,
+                "expiry_date": i.expiry_date.isoformat() if i.expiry_date else None,
+                "status": i.status,
+            }
+            for i in ingredients
+        ],
+        "grocery_items": [
+            {"name": g.name, "category": g.category, "quantity": g.quantity, "unit": g.unit, "purchased": g.purchased}
+            for g in groceries
+        ],
+        "meal_plans": [
+            {
+                "plan_date": p.plan_date.isoformat(),
+                "meal_slot": p.meal_slot,
+                "recipe_id": p.recipe_id,
+                "custom_meal_name": p.custom_meal_name,
+                "servings": p.servings,
+                "completed": p.completed,
+            }
+            for p in plans
+        ],
+        "custom_categories": [c.name for c in categories],
+        "custom_units": [{"name": u.name, "abbreviation": u.abbreviation, "unit_type": u.unit_type} for u in units],
+    }
+
+
 @router.post("/api/settings/clear-household-data")
 def clear_household_data(
     household_id: int | None = Query(default=None),
