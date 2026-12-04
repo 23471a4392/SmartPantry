@@ -86,6 +86,7 @@ export interface RecipeMatch {
   match_tier: string;
   missing_count: number;
   recommendation_score: number;
+  pantry_substitutes_count?: number;
   matched_ingredients: {
     ingredient_name: string;
     required_quantity: number;

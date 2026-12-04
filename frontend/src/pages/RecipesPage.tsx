@@ -340,8 +340,24 @@ export function RecipesPage({ initialRecipeId = null }: { initialRecipeId?: numb
       {loading ? (
         <div className="sp-card p-10 text-center text-sm text-[var(--text-muted)]">Matching recipes with your pantry...</div>
       ) : !data || data.recipes.length === 0 ? (
-        <div className="sp-card p-10 text-center text-sm text-[var(--text-muted)]">
-          No recipes matched your current filters.
+        <div className="sp-card p-10 text-center text-sm text-[var(--text-muted)] space-y-3">
+          <p>No recipes matched your current filters.</p>
+          <button
+            type="button"
+            onClick={() => {
+              setSearch('')
+              setCuisine('All')
+              setMealType('All')
+              setDifficulty('All')
+              setDietary('All')
+              setMaxPrepTime('')
+              setMatchTier('all')
+              setFavouritesOnly(false)
+            }}
+            className="sp-btn-secondary px-4 py-2 text-xs"
+          >
+            Reset All Recipe Filters
+          </button>
         </div>
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -426,6 +442,14 @@ export function RecipesPage({ initialRecipeId = null }: { initialRecipeId?: numb
                       style={{ backgroundColor: 'rgba(198, 107, 78, 0.14)', color: 'var(--accent-terracotta)' }}
                     >
                       <Flame className="w-3 h-3" /> Rescues Expiring
+                    </span>
+                  )}
+                  {(recipe.pantry_substitutes_count ?? 0) > 0 && (
+                    <span
+                      className="text-[11px] font-semibold px-2 py-0.5 rounded-full inline-flex items-center gap-1"
+                      style={{ backgroundColor: 'rgba(168, 184, 154, 0.25)', color: 'var(--brand-forest)' }}
+                    >
+                      <Sparkles className="w-3 h-3" /> {recipe.pantry_substitutes_count} Swap in Pantry
                     </span>
                   )}
                 </div>

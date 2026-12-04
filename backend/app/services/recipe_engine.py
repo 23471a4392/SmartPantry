@@ -166,6 +166,9 @@ def evaluate_recipe_match(
         "missing_ingredients": missing_ingredients,
         "expiring_ingredients_used": expiring_ingredients_used,
         "substitution_suggestions": substitution_suggestions,
+        "pantry_substitutes_count": sum(
+            1 for s in substitution_suggestions if any(opt["in_pantry"] for opt in s["options"])
+        ),
         "ingredients": [
             {
                 "id": ing.id,
