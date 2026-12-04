@@ -14,6 +14,7 @@ import {
 import { CategoryBadge } from '../components/CategoryArt'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { ExpiryBadge } from '../components/ExpiryBadge'
+import { SkeletonTable } from '../components/SkeletonCard'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import { apiFetch, formatCurrency } from '../services/api'
@@ -456,7 +457,7 @@ export function InventoryPage({ initialSearch = '' }: { initialSearch?: string }
 
       {/* Inventory Content */}
       {loading ? (
-        <div className="sp-card p-10 text-center text-sm text-[var(--text-muted)]">Loading pantry inventory...</div>
+        <SkeletonTable rows={6} />
       ) : items.length === 0 ? (
         <div className="sp-card p-10 text-center">
           <p className="font-display text-lg font-semibold">No ingredients match your filters</p>
