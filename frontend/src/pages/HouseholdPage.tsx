@@ -31,6 +31,12 @@ export function HouseholdPage() {
   const { showToast } = useToast()
 
   const [data, setData] = useState<HouseholdDetail | null>(null)
+  const [summary, setSummary] = useState<{
+    available_ingredients: number
+    pending_groceries: number
+    planned_meals: number
+    member_contributions: { member_id: number; display_name: string; role: string; total_actions: number; recipes_cooked: number }[]
+  } | null>(null)
   const [loading, setLoading] = useState(true)
 
   // Edit household form
@@ -54,8 +60,17 @@ export function HouseholdPage() {
   const loadHousehold = useCallback(async () => {
     setLoading(true)
     try {
-      const res = await apiFetch<HouseholdDetail>('/api/households/current')
+      const [res, sumRes] = await Promise.all([
+        apiFetch<HouseholdDetail>('/api/households/current'),
+        apiFetch<{
+          available_ingredients: number
+          pending_groceries: number
+          planned_meals: number
+          member_contributions: { member_id: number; display_name: string; role: string; total_actions: number; recipes_cooked: number }[]
+        }>('/api/households/summary'),
+      ])
       setData(res)
+      setSummary(sumRes)
       setHhName(res.household.name)
       setHhDesc(res.household.description)
       setHhPrefs((res.household.dietary_preferences || []).join(', '))
@@ -176,6 +191,32 @@ export function HouseholdPage() {
           <span>
             You are signed in with the <strong>member</strong> role. You can manage pantry inventory, recipes, groceries, and meals; only a household <strong>owner</strong> can edit household settings or manage members.
           </span>
+        </div>
+      )}
+
+      {summary && (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="sp-card p-3.5">
+            <div className="text-xs text-[var(--text-muted)]">Available Stock</div>
+            <div className="font-display text-2xl font-semibold tabular-nums mt-0.5">{summary.available_ingredients}</div>
+          </div>
+          <div className="sp-card p-3.5">
+            <div className="text-xs text-[var(--text-muted)]">Pending Groceries</div>
+            <div className="font-display text-2xl font-semibold tabular-nums mt-0.5">{summary.pending_groceries}</div>
+          </div>
+          <div className="sp-card p-3.5">
+            <div className="text-xs text-[var(--text-muted)]">Upcoming Planned Meals</div>
+            <div className="font-display text-2xl font-semibold tabular-nums mt-0.5">{summary.planned_meals}</div>
+          </div>
+          <div className="sp-card p-3.5">
+            <div className="text-xs text-[var(--text-muted)]">Top Contributor</div>
+            <div className="font-display text-base font-semibold truncate mt-1">
+              {summary.member_contributions[0]?.display_name || '—'}
+            </div>
+            <div className="text-[11px] text-[var(--text-muted)]">
+              {summary.member_contributions[0]?.total_actions ?? 0} kitchen action(s)
+            </div>
+          </div>
         </div>
       )}
 
