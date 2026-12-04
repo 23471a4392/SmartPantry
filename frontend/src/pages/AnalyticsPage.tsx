@@ -24,6 +24,8 @@ interface AnalyticsResponse {
   food_items_discarded: number
   food_items_donated: number
   estimated_money_wasted: number
+  estimated_saved_cost?: number
+  waste_reduction_tip?: string
   food_utilization_percentage: number
   most_wasted_categories: { category: string; count: number; estimated_cost: number; quantity: number }[]
   category_efficiency?: { category: string; consumed_value: number; wasted_value: number; efficiency_percentage: number }[]
@@ -120,15 +122,23 @@ export function AnalyticsPage() {
 
       {/* Transparent Financial Assumptions Banner */}
       <div
-        className="sp-card px-4 py-3 flex items-start gap-3 text-xs"
+        className="sp-card px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs"
         style={{ backgroundColor: 'rgba(168, 184, 154, 0.16)', borderColor: 'var(--brand-sage)' }}
       >
-        <Info className="w-4 h-4 shrink-0 mt-0.5 text-[var(--brand-forest)]" />
-        <p className="leading-relaxed">
-          <strong>Estimated Financial Calculation Note:</strong>{' '}
-          {data?.financial_assumptions ||
-            'Financial values are estimated from user-recorded unit prices or category-average reference assumptions.'}
-        </p>
+        <div className="flex items-start gap-3 flex-1 min-w-[240px]">
+          <Info className="w-4 h-4 shrink-0 mt-0.5 text-[var(--brand-forest)]" />
+          <p className="leading-relaxed">
+            <strong>Estimated Financial Calculation Note:</strong>{' '}
+            {data?.financial_assumptions ||
+              'Financial values are estimated from user-recorded unit prices or category-average reference assumptions.'}
+            {data?.waste_reduction_tip ? ` • Tip: ${data.waste_reduction_tip}` : ''}
+          </p>
+        </div>
+        {data && (
+          <span className="px-3 py-1 rounded-full bg-[var(--brand-forest)] text-[#F7F1E5] font-semibold tabular-nums shrink-0">
+            Est. Value Saved: {formatCurrency(data.estimated_saved_cost ?? data.total_consumed_estimated_value, currency)}
+          </span>
+        )}
       </div>
 
       {/* KPI Cards */}

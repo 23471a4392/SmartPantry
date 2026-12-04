@@ -51,6 +51,8 @@ def compute_waste_analytics(db: Session, household_id: int, days: int = 30) -> d
     total_discarded_events = len(discarded_records)
     estimated_money_wasted = round(sum(w.estimated_cost for w in discarded_records), 2)
     total_donated_events = len(donated_records)
+    total_donated_value = round(sum(w.estimated_cost for w in donated_records), 2)
+    estimated_saved_cost = round(total_consumed_value + total_donated_value, 2)
 
     total_outcomes = total_consumed_events + total_donated_events + total_discarded_events
     utilization_pct = (
@@ -183,10 +185,20 @@ def compute_waste_analytics(db: Session, household_id: int, days: int = 30) -> d
         })
     category_efficiency.sort(key=lambda x: x["consumed_value"] + x["wasted_value"], reverse=True)
 
+    if most_wasted_categories:
+        waste_reduction_tip = (
+            f"Prioritize {most_wasted_categories[0]['category']} via Expiry Rescue recipes "
+            f"to recover up to ${most_wasted_categories[0]['estimated_cost']:.2f} per {days}d window."
+        )
+    else:
+        waste_reduction_tip = "Zero discard waste recorded in this window — keep rotating older stock forward."
+
     return {
         "period_days": days,
         "total_ingredients_consumed": total_consumed_events,
         "total_consumed_estimated_value": total_consumed_value,
+        "estimated_saved_cost": estimated_saved_cost,
+        "waste_reduction_tip": waste_reduction_tip,
         "food_items_discarded": total_discarded_events,
         "food_items_donated": total_donated_events,
         "estimated_money_wasted": estimated_money_wasted,
