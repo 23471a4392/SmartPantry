@@ -26,6 +26,7 @@ interface AnalyticsResponse {
   estimated_money_wasted: number
   food_utilization_percentage: number
   most_wasted_categories: { category: string; count: number; estimated_cost: number; quantity: number }[]
+  category_efficiency?: { category: string; consumed_value: number; wasted_value: number; efficiency_percentage: number }[]
   monthly_wastage_trends: {
     period: string
     consumed_count: number
@@ -300,6 +301,36 @@ export function AnalyticsPage() {
           </div>
         </div>
       </div>
+
+      {data?.category_efficiency && data.category_efficiency.length > 0 && (
+        <div className="sp-card p-4 sm:p-5 overflow-x-auto">
+          <h2 className="font-display text-lg font-semibold mb-3">Category Efficiency Breakdown</h2>
+          <table className="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)] uppercase tracking-wider">
+                <th className="py-2 pr-3">Category</th>
+                <th className="py-2 px-3">Est. Consumed</th>
+                <th className="py-2 px-3">Est. Wasted</th>
+                <th className="py-2 pl-3 text-right">Efficiency</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--border-subtle)]">
+              {data.category_efficiency.map((row) => (
+                <tr key={row.category}>
+                  <td className="py-2 pr-3 font-medium">{row.category}</td>
+                  <td className="py-2 px-3 tabular-nums">{formatCurrency(row.consumed_value, currency)}</td>
+                  <td className="py-2 px-3 tabular-nums text-[var(--accent-terracotta)]">
+                    {formatCurrency(row.wasted_value, currency)}
+                  </td>
+                  <td className="py-2 pl-3 text-right font-semibold tabular-nums text-[var(--status-safe)]">
+                    {row.efficiency_percentage}%
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   )
 }
