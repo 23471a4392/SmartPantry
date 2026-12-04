@@ -84,6 +84,50 @@ def create_grocery_list(
     return {"id": glist.id, "name": glist.name, "is_active": glist.is_active}
 
 
+@router.patch("/lists/{list_id}")
+def rename_grocery_list(
+    list_id: int,
+    payload: GroceryListCreate,
+    household_id: int | None = Query(default=None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    household, _ = get_active_household_membership(user, db, household_id)
+    glist = db.query(GroceryList).filter(
+        GroceryList.id == list_id,
+        GroceryList.household_id == household.id,
+    ).first()
+    if not glist:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Grocery list not found.")
+    glist.name = payload.name.strip()
+    db.commit()
+    db.refresh(glist)
+    return {"id": glist.id, "name": glist.name, "is_active": glist.is_active}
+
+
+@router.delete("/lists/{list_id}")
+def delete_grocery_list(
+    list_id: int,
+    household_id: int | None = Query(default=None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    household, _ = get_active_household_membership(user, db, household_id)
+    total_lists = db.query(GroceryList).filter(GroceryList.household_id == household.id).count()
+    if total_lists <= 1:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Cannot delete the only shopping list.")
+    glist = db.query(GroceryList).filter(
+        GroceryList.id == list_id,
+        GroceryList.household_id == household.id,
+    ).first()
+    if not glist:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Grocery list not found.")
+    name = glist.name
+    db.delete(glist)
+    db.commit()
+    return {"message": f"Deleted grocery list '{name}'."}
+
+
 @router.get("/items")
 def list_grocery_items(
     grocery_list_id: int | None = Query(default=None),
