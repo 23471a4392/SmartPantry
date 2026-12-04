@@ -55,7 +55,10 @@ def import_ingredients_csv(
     user: User,
     csv_text: str,
 ) -> dict:
-    reader = csv.DictReader(io.StringIO(csv_text))
+    cleaned_csv = csv_text.lstrip("\ufeff")
+    reader = csv.DictReader(io.StringIO(cleaned_csv))
+    if reader.fieldnames:
+        reader.fieldnames = [h.strip().lower() for h in reader.fieldnames]
     if not reader.fieldnames or "name" not in reader.fieldnames:
         return {
             "imported_count": 0,
