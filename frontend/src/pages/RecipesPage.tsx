@@ -7,6 +7,7 @@ import {
   Heart,
   Minus,
   Plus,
+  Printer,
   Search,
   ShoppingCart,
   Sparkles,
@@ -627,7 +628,7 @@ export function RecipesPage({ initialRecipeId = null }: { initialRecipeId?: numb
             </div>
 
             {/* Footer Actions */}
-            <div className="mt-5 pt-4 border-t border-[var(--border-subtle)] flex flex-wrap justify-between gap-2.5">
+            <div className="no-print mt-5 pt-4 border-t border-[var(--border-subtle)] flex flex-wrap justify-between gap-2.5">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -636,6 +637,14 @@ export function RecipesPage({ initialRecipeId = null }: { initialRecipeId?: numb
                 >
                   <Heart className="w-4 h-4" />
                   {selectedRecipe.is_favourite ? 'Favourited' : 'Save Favourite'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="sp-btn-secondary px-3.5 py-2 text-xs inline-flex items-center gap-1.5"
+                >
+                  <Printer className="w-4 h-4" />
+                  Print Recipe
                 </button>
                 {!selectedRecipe.is_starter && (
                   <button
