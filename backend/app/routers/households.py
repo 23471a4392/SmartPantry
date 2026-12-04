@@ -34,6 +34,51 @@ from app.services.expiry_service import classify_expiry
 router = APIRouter(tags=["Household, Settings & Search"])
 
 
+@router.get("/api/households/summary")
+def get_household_summary(
+    household_id: int | None = Query(default=None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Return household inventory counts and per-member kitchen activity totals."""
+    household, _ = get_active_household_membership(user, db, household_id)
+    available_ingredients = db.query(Ingredient).filter(
+        Ingredient.household_id == household.id,
+        Ingredient.status == "available",
+        Ingredient.quantity > 0,
+    ).count()
+    pending_groceries = db.query(GroceryItem).filter(
+        GroceryItem.household_id == household.id,
+        GroceryItem.purchased == False,  # noqa: E712
+    ).count()
+    planned_meals = db.query(MealPlan).filter(
+        MealPlan.household_id == household.id,
+        MealPlan.completed == False,  # noqa: E712
+    ).count()
+
+    members = db.query(HouseholdMember).filter(HouseholdMember.household_id == household.id).all()
+    logs = db.query(ActivityLog).filter(ActivityLog.household_id == household.id).all()
+
+    member_stats = []
+    for m in members:
+        m_logs = [l for l in logs if l.actor_name == m.display_name]
+        member_stats.append({
+            "member_id": m.id,
+            "display_name": m.display_name,
+            "role": m.role,
+            "total_actions": len(m_logs),
+            "recipes_cooked": sum(1 for l in m_logs if l.event_type == "recipe_cooked"),
+        })
+
+    return {
+        "household_id": household.id,
+        "available_ingredients": available_ingredients,
+        "pending_groceries": pending_groceries,
+        "planned_meals": planned_meals,
+        "member_contributions": member_stats,
+    }
+
+
 @router.get("/api/households/current")
 def get_current_household(
     household_id: int | None = Query(default=None),
