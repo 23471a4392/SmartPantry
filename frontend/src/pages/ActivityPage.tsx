@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Activity, Download, RotateCcw, Search } from 'lucide-react'
+import { EmptyState } from '../components/EmptyState'
 import { useToast } from '../context/ToastContext'
 import { apiFetch } from '../services/api'
 
@@ -131,7 +132,12 @@ export function ActivityPage() {
         {loading ? (
           <div className="py-10 text-center text-sm text-[var(--text-muted)]">Loading activity logs...</div>
         ) : logs.length === 0 ? (
-          <div className="py-10 text-center text-sm text-[var(--text-muted)]">No activity entries match your filters.</div>
+          <EmptyState
+            title="No activity entries match your filters"
+            description="Adjust your search query, event type, or date range to view earlier pantry events."
+            actionLabel="Reset Filters"
+            onAction={clearFilters}
+          />
         ) : (
           <div className="divide-y divide-[var(--border-subtle)]">
             {logs.map((log) => (
