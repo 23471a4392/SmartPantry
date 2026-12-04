@@ -51,6 +51,7 @@ export function InventoryPage({ initialSearch = '' }: { initialSearch?: string }
   const [categoryFilter, setCategoryFilter] = useState('All')
   const [locationFilter, setLocationFilter] = useState('All')
   const [statusFilter, setStatusFilter] = useState('available')
+  const [lowStockOnly, setLowStockOnly] = useState(false)
   const [sortBy, setSortBy] = useState('expiry_asc')
 
   // Add / Edit modal
@@ -98,6 +99,7 @@ export function InventoryPage({ initialSearch = '' }: { initialSearch?: string }
         category: categoryFilter,
         storage_location: locationFilter,
         status: statusFilter,
+        low_stock_only: String(lowStockOnly),
         sort_by: sortBy,
       })
       const res = await apiFetch<{ items: IngredientItem[] }>(`/api/inventory?${params.toString()}`)
@@ -107,7 +109,7 @@ export function InventoryPage({ initialSearch = '' }: { initialSearch?: string }
     } finally {
       setLoading(false)
     }
-  }, [search, categoryFilter, locationFilter, statusFilter, sortBy, showToast])
+  }, [search, categoryFilter, locationFilter, statusFilter, lowStockOnly, sortBy, showToast])
 
   useEffect(() => {
     loadMeta()
@@ -309,6 +311,17 @@ export function InventoryPage({ initialSearch = '' }: { initialSearch?: string }
     }
   }
 
+  const handleBulkRestockLow = async () => {
+    try {
+      const res = await apiFetch<{ message: string }>('/api/inventory/restock-low-to-grocery', {
+        method: 'POST',
+      })
+      showToast(res.message)
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Bulk restock failed', 'error')
+    }
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
@@ -320,6 +333,9 @@ export function InventoryPage({ initialSearch = '' }: { initialSearch?: string }
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={handleBulkRestockLow} className="sp-btn-secondary px-3 py-2 text-xs">
+            Restock Low Items
+          </button>
           <button type="button" onClick={handleExportCsv} className="sp-btn-secondary px-3 py-2 text-xs inline-flex items-center gap-1.5">
             <Download className="w-3.5 h-3.5" /> Export CSV
           </button>
@@ -382,6 +398,18 @@ export function InventoryPage({ initialSearch = '' }: { initialSearch?: string }
           <option value="name_asc">Sort: Name (A → Z)</option>
           <option value="recent">Sort: Recently Updated</option>
         </select>
+
+        <button
+          type="button"
+          onClick={() => setLowStockOnly((v) => !v)}
+          className={`px-3 py-2 rounded-xl text-xs font-semibold border transition-colors ${
+            lowStockOnly
+              ? 'bg-[var(--accent-terracotta)] text-[#FFFCF6] border-[var(--accent-terracotta)]'
+              : 'bg-[var(--bg-subtle)] border-[var(--border-subtle)]'
+          }`}
+        >
+          Low Stock Only
+        </button>
 
         <div className="inline-flex rounded-xl bg-[var(--bg-subtle)] p-1 border border-[var(--border-subtle)]">
           <button
