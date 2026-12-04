@@ -1,13 +1,14 @@
 from collections import defaultdict
 from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.database import get_db
-from app.models import Ingredient, User
+from app.models import Ingredient, Recipe, User
 from app.schemas import ExpiryActionRequest
 from app.security import get_active_household_membership, get_current_user
 from app.services.expiry_service import EXPIRY_SAFETY_DISCLAIMER, apply_expiry_action, classify_expiry
+from app.services.recipe_engine import evaluate_recipe_match
 
 
 router = APIRouter(prefix="/api/expiry", tags=["Expiry Tracker"])
@@ -85,6 +86,29 @@ def get_expiry_tracker(
         "items": enriched,
         "calendar": dict(calendar_map),
     }
+
+
+@router.get("/rescue-recipes")
+def get_expiry_rescue_recipes(
+    household_id: int | None = Query(default=None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Return top recipes ranked by expiring-ingredient rescue coverage."""
+    household, _ = get_active_household_membership(user, db, household_id)
+    pantry = db.query(Ingredient).filter(
+        Ingredient.household_id == household.id,
+        Ingredient.status == "available",
+        Ingredient.quantity > 0,
+    ).all()
+    recipes = db.query(Recipe).options(joinedload(Recipe.ingredients), joinedload(Recipe.instructions)).all()
+    evaluated = [evaluate_recipe_match(r, pantry) for r in recipes]
+    rescue = [r for r in evaluated if r["uses_expiring_ingredients"]]
+    rescue.sort(
+        key=lambda r: (len(r["expiring_ingredients_used"]), r["availability_percentage"]),
+        reverse=True,
+    )
+    return {"rescue_recipes": rescue[:6]}
 
 
 @router.post("/discard-expired")

@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Calendar, CheckCircle2, HeartHandshake, Info, ShieldAlert, Trash2 } from 'lucide-react'
+import { Calendar, CheckCircle2, Flame, HeartHandshake, Info, ShieldAlert, Trash2 } from 'lucide-react'
 import { CategoryBadge } from '../components/CategoryArt'
 import { ExpiryBadge } from '../components/ExpiryBadge'
 import { useToast } from '../context/ToastContext'
 import { apiFetch } from '../services/api'
-import { ExpiryInfo } from '../types'
+import { ExpiryInfo, RecipeMatch } from '../types'
 
 interface ExpiryItem extends ExpiryInfo {
   id: number
@@ -49,6 +49,7 @@ export function ExpiryPage() {
   const [bucket, setBucket] = useState<string>('all')
   const [view, setView] = useState<'list' | 'calendar'>('list')
   const [data, setData] = useState<ExpiryResponse | null>(null)
+  const [rescueRecipes, setRescueRecipes] = useState<RecipeMatch[]>([])
   const [loading, setLoading] = useState(true)
 
   const [discardTarget, setDiscardTarget] = useState<ExpiryItem | null>(null)
@@ -58,8 +59,12 @@ export function ExpiryPage() {
   const loadExpiry = useCallback(async () => {
     setLoading(true)
     try {
-      const res = await apiFetch<ExpiryResponse>(`/api/expiry?bucket=${bucket}`)
+      const [res, rescueRes] = await Promise.all([
+        apiFetch<ExpiryResponse>(`/api/expiry?bucket=${bucket}`),
+        apiFetch<{ rescue_recipes: RecipeMatch[] }>('/api/expiry/rescue-recipes'),
+      ])
       setData(res)
+      setRescueRecipes(rescueRes.rescue_recipes)
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to load expiry data', 'error')
     } finally {
@@ -159,6 +164,28 @@ export function ExpiryPage() {
             'Expiry and best-before dates are advisory indicators only and do not guarantee food safety. Always inspect ingredients before consumption.'}
         </p>
       </div>
+
+      {rescueRecipes.length > 0 && (
+        <div className="sp-card p-4">
+          <div className="flex items-center gap-2 mb-2.5">
+            <Flame className="w-4 h-4 text-[var(--accent-terracotta)]" />
+            <h2 className="font-display text-base font-semibold">Rescue Recipes for Expiring Food</h2>
+          </div>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {rescueRecipes.slice(0, 3).map((r) => (
+              <div key={r.id} className="p-3 rounded-xl bg-[var(--bg-subtle)]/70 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold truncate">{r.title}</span>
+                  <span className="font-bold text-[var(--status-safe)] shrink-0">{r.availability_percentage}%</span>
+                </div>
+                <div className="text-[11px] text-[var(--text-muted)] mt-1">
+                  Uses: {r.expiring_ingredients_used.map((e) => e.name).join(', ')}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Bucket Summary Tabs */}
       <div className="flex flex-wrap gap-2">
