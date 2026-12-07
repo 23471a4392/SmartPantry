@@ -238,8 +238,12 @@ def create_ingredient(
             existing.quantity = round(existing.quantity + payload.quantity, 3)
             if payload.expiry_date and (not existing.expiry_date or payload.expiry_date < existing.expiry_date):
                 existing.expiry_date = payload.expiry_date
+            if payload.brand and not existing.brand:
+                existing.brand = payload.brand.strip()
             if payload.notes:
-                existing.notes = payload.notes
+                note_clean = payload.notes.strip()
+                if note_clean and note_clean not in (existing.notes or ""):
+                    existing.notes = f"{existing.notes}; {note_clean}".strip("; ")
             existing.updated_at = datetime.now(timezone.utc)
             db.add(InventoryTransaction(
                 household_id=household.id,
