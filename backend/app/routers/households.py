@@ -610,4 +610,13 @@ def get_notifications(
             "target_page": "planner",
         })
 
-    return {"notifications": notifications, "unread_count": len(notifications)}
+    counts_by_severity = {
+        "critical": sum(1 for n in notifications if n["severity"] == "critical"),
+        "warning": sum(1 for n in notifications if n["severity"] == "warning"),
+        "info": sum(1 for n in notifications if n["severity"] == "info"),
+    }
+    return {
+        "notifications": notifications,
+        "unread_count": len(notifications),
+        "counts_by_severity": counts_by_severity,
+    }
