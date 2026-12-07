@@ -284,6 +284,64 @@ def create_ingredient(
     return serialize_ingredient(item, household.expiry_warning_days)
 
 
+class AdjustQuantityBody(BaseModel):
+    delta: float
+    reason: str = ""
+
+
+@router.post("/{ingredient_id}/adjust")
+def adjust_ingredient_quantity(
+    ingredient_id: int,
+    payload: AdjustQuantityBody,
+    household_id: int | None = Query(default=None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    household, _ = get_active_household_membership(user, db, household_id)
+    item = db.query(Ingredient).filter(
+        Ingredient.id == ingredient_id,
+        Ingredient.household_id == household.id,
+    ).first()
+    if not item:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Ingredient not found.")
+
+    old_qty = item.quantity
+    new_qty = round(max(0.0, old_qty + payload.delta), 3)
+    actual_delta = round(new_qty - old_qty, 3)
+    item.quantity = new_qty
+    if new_qty <= 0 and item.status == "available":
+        item.status = "consumed"
+    elif new_qty > 0:
+        item.status = "available"
+    item.updated_at = datetime.now(timezone.utc)
+
+    if actual_delta != 0:
+        db.add(InventoryTransaction(
+            household_id=household.id,
+            ingredient_id=item.id,
+            ingredient_name=item.name,
+            category=item.category,
+            action="restocked" if actual_delta > 0 else "consumed",
+            quantity_delta=actual_delta,
+            unit=item.unit,
+            estimated_value=estimate_item_value(abs(actual_delta), item.unit, item.category, item.estimated_unit_price),
+            reason=payload.reason.strip() or "Quick quantity adjust",
+            performed_by=user.full_name,
+        ))
+        db.add(ActivityLog(
+            household_id=household.id,
+            user_id=user.id,
+            actor_name=user.full_name,
+            event_type="quantity_changed",
+            entity_type="ingredient",
+            entity_id=item.id,
+            summary=f"Adjusted {item.name} ({old_qty:g} -> {new_qty:g} {item.unit})",
+        ))
+    db.commit()
+    db.refresh(item)
+    return serialize_ingredient(item, household.expiry_warning_days)
+
+
 @router.patch("/{ingredient_id}")
 def update_ingredient(
     ingredient_id: int,
