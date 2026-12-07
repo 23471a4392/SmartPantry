@@ -1,5 +1,5 @@
 from datetime import date, datetime
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 VALID_CATEGORIES = [
@@ -100,6 +100,20 @@ class IngredientCreate(BaseModel):
     notes: str = Field(default="", max_length=1000)
     estimated_unit_price: float = Field(default=0.0, ge=0)
     merge_duplicate: bool = False
+
+    @field_validator("name", "unit")
+    @classmethod
+    def strip_required_text(cls, v: str) -> str:
+        cleaned = v.strip()
+        if not cleaned:
+            raise ValueError("Field cannot be blank.")
+        return cleaned
+
+    @model_validator(mode="after")
+    def validate_date_order(self):
+        if self.purchase_date and self.expiry_date and self.expiry_date < self.purchase_date:
+            raise ValueError("Expiry date cannot be earlier than purchase date.")
+        return self
 
 
 class IngredientUpdate(BaseModel):
