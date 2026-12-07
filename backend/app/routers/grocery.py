@@ -1,5 +1,5 @@
 from datetime import date, datetime, timezone
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -564,6 +564,40 @@ def delete_grocery_item(
     db.delete(item)
     db.commit()
     return {"message": f"Removed {name} from grocery list."}
+
+
+@router.get("/export/markdown")
+def export_grocery_markdown(
+    grocery_list_id: int | None = Query(default=None),
+    household_id: int | None = Query(default=None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Export active grocery checklist as grouped GitHub-flavored Markdown."""
+    household, _ = get_active_household_membership(user, db, household_id)
+    active_list = None
+    if grocery_list_id:
+        active_list = db.query(GroceryList).filter(
+            GroceryList.id == grocery_list_id,
+            GroceryList.household_id == household.id,
+        ).first()
+    if not active_list:
+        active_list = db.query(GroceryList).filter(GroceryList.household_id == household.id).order_by(GroceryList.id.asc()).first()
+    if not active_list:
+        return Response(content="# Grocery List\n\nNo items yet.\n", media_type="text/markdown")
+
+    items = db.query(GroceryItem).filter(GroceryItem.grocery_list_id == active_list.id).order_by(GroceryItem.category.asc()).all()
+    lines = [f"# {active_list.name}", ""]
+    by_cat: dict[str, list[GroceryItem]] = {}
+    for it in items:
+        by_cat.setdefault(it.category, []).append(it)
+    for cat in sorted(by_cat.keys()):
+        lines.append(f"## {cat}")
+        for it in by_cat[cat]:
+            mark = "x" if it.purchased else " "
+            lines.append(f"- [{mark}] {it.name} ({it.quantity:g} {it.unit})")
+        lines.append("")
+    return Response(content="\n".join(lines), media_type="text/markdown")
 
 
 @router.get("/estimate-breakdown")
