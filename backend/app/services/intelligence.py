@@ -147,6 +147,18 @@ SUBSTITUTION_MAP: dict[str, list[dict[str, str]]] = {
         {"substitute": "maple syrup", "note": "1:1 vegan sweetener"},
         {"substitute": "jaggery", "note": "Grate or dissolve in warm water"},
     ],
+    "soy sauce": [
+        {"substitute": "tamari", "note": "1:1 gluten-free savory swap"},
+        {"substitute": "coconut aminos", "note": "Slightly sweeter umami alternative"},
+    ],
+    "sugar": [
+        {"substitute": "honey", "note": "Use 3/4 quantity and reduce liquid slightly"},
+        {"substitute": "maple syrup", "note": "Great natural liquid sweetener"},
+    ],
+    "rice vinegar": [
+        {"substitute": "apple cider vinegar", "note": "1:1 bright tang"},
+        {"substitute": "lemon juice", "note": "Fresh citrus acidity swap"},
+    ],
 }
 
 # Unit conversion table into canonical base units:
