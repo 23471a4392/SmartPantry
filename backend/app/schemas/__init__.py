@@ -71,7 +71,7 @@ class UserProfileUpdate(BaseModel):
     full_name: str | None = Field(default=None, min_length=2, max_length=120)
     preferred_theme: str | None = Field(default=None, pattern="^(light|dark)$")
     currency: str | None = Field(default=None, min_length=1, max_length=10)
-    avatar_color: str | None = Field(default=None, max_length=20)
+    avatar_color: str | None = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
 
 
 class PasswordChangeRequest(BaseModel):
@@ -267,7 +267,7 @@ class MemberRoleUpdate(BaseModel):
 class CustomCategoryCreate(BaseModel):
     name: str = Field(min_length=1, max_length=60)
     icon: str = Field(default="Package", max_length=40)
-    color: str = Field(default="#183D32", max_length=20)
+    color: str = Field(default="#183D32", pattern=r"^#[0-9A-Fa-f]{6}$")
 
 
 class CustomUnitCreate(BaseModel):
