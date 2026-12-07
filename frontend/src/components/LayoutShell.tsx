@@ -123,7 +123,9 @@ export function LayoutShell({ activePage, onNavigate, children }: LayoutShellPro
     setMobileNavOpen(false)
   }
 
-  const criticalCount = notifications.filter((n) => n.severity === 'critical' || n.severity === 'warning').length
+  const severeOnlyCount = notifications.filter((n) => n.severity === 'critical').length
+  const warningOnlyCount = notifications.filter((n) => n.severity === 'warning').length
+  const criticalCount = severeOnlyCount + warningOnlyCount
 
   return (
     <div className="min-h-screen flex bg-[var(--bg-canvas)] text-[var(--text-primary)]">
@@ -414,9 +416,21 @@ export function LayoutShell({ activePage, onNavigate, children }: LayoutShellPro
                   <div className="absolute right-0 mt-2 w-80 sm:w-96 sp-card shadow-xl p-3.5 z-40 max-h-96 overflow-y-auto">
                     <div className="flex items-center justify-between pb-2 border-b border-[var(--border-subtle)]">
                       <span className="font-display font-semibold text-sm">Kitchen Alerts ({notifications.length})</span>
-                      <button type="button" onClick={() => setNotifOpen(false)} className="text-xs text-[var(--text-muted)]">
-                        Close
-                      </button>
+                      <div className="flex items-center gap-1.5 text-[10px]">
+                        {severeOnlyCount > 0 && (
+                          <span className="px-1.5 py-0.5 rounded-full bg-[var(--status-expired)] text-white font-semibold">
+                            {severeOnlyCount} expired
+                          </span>
+                        )}
+                        {warningOnlyCount > 0 && (
+                          <span className="px-1.5 py-0.5 rounded-full bg-[var(--status-urgent)] text-white font-semibold">
+                            {warningOnlyCount} urgent
+                          </span>
+                        )}
+                        <button type="button" onClick={() => setNotifOpen(false)} className="text-xs text-[var(--text-muted)] ml-1">
+                          Close
+                        </button>
+                      </div>
                     </div>
                     {notifications.length === 0 ? (
                       <p className="text-xs text-[var(--text-muted)] py-6 text-center">
