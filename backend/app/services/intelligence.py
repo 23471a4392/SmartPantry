@@ -443,3 +443,12 @@ def compute_smart_grocery_suggestions(db: Session, household_id: int, active_lis
         })
 
     return suggestions[:10]
+
+
+
+def calculate_total_pantry_value(items: list[Ingredient]) -> float:
+    total = 0.0
+    for item in items:
+        if item.status == "available" and item.quantity > 0:
+            total += estimate_item_value(item.quantity, item.unit, item.category, item.estimated_unit_price)
+    return round(total, 2)
