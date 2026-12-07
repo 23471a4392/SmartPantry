@@ -165,6 +165,14 @@ class RecipeCreate(BaseModel):
     ingredients: list[RecipeIngredientIn] = Field(min_length=1)
     instructions: list[RecipeInstructionIn] = Field(min_length=1)
 
+    @field_validator("title", "cuisine", "meal_type")
+    @classmethod
+    def trim_non_blank_recipe_fields(cls, v: str) -> str:
+        cleaned = v.strip()
+        if len(cleaned) < 2:
+            raise ValueError("Recipe metadata fields cannot be blank.")
+        return cleaned
+
 
 class CookRecipeRequest(BaseModel):
     servings: int = Field(default=2, ge=1, le=50)
