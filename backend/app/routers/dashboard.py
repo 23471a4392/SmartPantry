@@ -191,12 +191,24 @@ def get_dashboard(
         for item in available_ingredients[:6]
     ]
 
-    # Today's planned meals
+    # Today's planned meals and Mon-Sun weekly progress
     today_meals = (
         db.query(MealPlan)
         .filter(MealPlan.household_id == household.id, MealPlan.plan_date == today)
         .all()
     )
+    week_monday = today - timedelta(days=today.weekday())
+    week_sunday = week_monday + timedelta(days=6)
+    week_meals = (
+        db.query(MealPlan)
+        .filter(
+            MealPlan.household_id == household.id,
+            MealPlan.plan_date >= week_monday,
+            MealPlan.plan_date <= week_sunday,
+        )
+        .all()
+    )
+    completed_meals_this_week = sum(1 for m in week_meals if m.completed)
 
     return {
         "household": {
@@ -217,6 +229,8 @@ def get_dashboard(
             "pending_grocery_spend": pending_grocery_spend,
             "recent_purchased_spend": recent_purchased_spend,
             "today_planned_meals": len(today_meals),
+            "planned_meals_this_week": len(week_meals),
+            "completed_meals_this_week": completed_meals_this_week,
             "expiring_value_at_risk": expiring_value_at_risk,
             "expired_value_lost": expired_value_lost,
         },
