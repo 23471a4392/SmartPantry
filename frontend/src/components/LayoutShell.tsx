@@ -280,9 +280,14 @@ export function LayoutShell({ activePage, onNavigate, children }: LayoutShellPro
                   value={searchQuery}
                   onFocus={() => searchResults && setSearchOpen(true)}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Global search: ingredients, recipes, groceries... (Ctrl+K)"
-                  className="sp-input w-full pl-9 pr-3 py-1.5 text-sm"
+                  placeholder="Global search: ingredients, recipes, groceries..."
+                  className="sp-input w-full pl-9 pr-14 py-1.5 text-sm"
                 />
+                {!searchQuery && (
+                  <kbd className="hidden sm:inline-block absolute right-2.5 top-1.5 px-1.5 py-0.5 text-[10px] font-semibold rounded border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-muted)]">
+                    Ctrl+K
+                  </kbd>
+                )}
 
                 {searchOpen && searchResults && searchQuery.trim().length > 0 && (
                   <div className="absolute left-0 right-0 mt-2 sp-card shadow-xl p-3 z-40 max-h-96 overflow-y-auto">
