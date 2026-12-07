@@ -30,6 +30,10 @@ interface DashboardResponse {
     pending_grocery_spend: number
     recent_purchased_spend: number
     today_planned_meals: number
+    expiring_value_at_risk?: number
+    expired_value_lost?: number
+    planned_meals_this_week?: number
+    completed_meals_this_week?: number
   }
   recently_added: {
     id: number
@@ -233,7 +237,12 @@ export function DashboardPage({
           <div className="font-display text-2xl font-semibold mt-1.5 tabular-nums text-[var(--status-urgent)]">
             {loading ? '—' : data?.kpis.expiring_soon_count ?? 0}
           </div>
-          <div className="text-[11px] text-[var(--text-muted)] mt-0.5">Within 7 days</div>
+          <div className="text-[11px] text-[var(--text-muted)] mt-0.5">
+            Within 7 days
+            {(data?.kpis.expiring_value_at_risk ?? 0) > 0
+              ? ` • ~${formatCurrency(data?.kpis.expiring_value_at_risk ?? 0, currency)} at risk`
+              : ''}
+          </div>
         </button>
 
         <button
