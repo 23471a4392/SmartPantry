@@ -1,5 +1,5 @@
 from datetime import date, datetime, timedelta, timezone
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session, joinedload
 
 from app.database import get_db
@@ -266,6 +266,46 @@ def toggle_meal_plan_complete(
         db.commit()
     db.refresh(plan)
     return _serialize_plan(plan)
+
+
+@router.get("/export/ics")
+def export_meal_plan_ics(
+    week_start: date | None = Query(default=None),
+    household_id: int | None = Query(default=None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Export Monday-Sunday meal plan as a standard iCalendar (.ics) file."""
+    household, _ = get_active_household_membership(user, db, household_id)
+    monday, sunday = _get_week_bounds(week_start)
+    plans = (
+        db.query(MealPlan)
+        .options(joinedload(MealPlan.recipe))
+        .filter(
+            MealPlan.household_id == household.id,
+            MealPlan.plan_date >= monday,
+            MealPlan.plan_date <= sunday,
+        )
+        .order_by(MealPlan.plan_date.asc())
+        .all()
+    )
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//SmartPantry//MealPlanner//EN"]
+    for p in plans:
+        title = p.recipe.title if p.recipe else p.custom_meal_name
+        dt = p.plan_date.strftime("%Y%m%d")
+        lines.extend([
+            "BEGIN:VEVENT",
+            f"UID:smartpantry-meal-{p.id}@local",
+            f"DTSTART;VALUE=DATE:{dt}",
+            f"SUMMARY:{p.meal_slot.capitalize()}: {title} ({p.servings} servings)",
+            "END:VEVENT",
+        ])
+    lines.append("END:VCALENDAR")
+    return Response(
+        content="\r\n".join(lines) + "\r\n",
+        media_type="text/calendar",
+        headers={"Content-Disposition": f'attachment; filename="smartpantry_meals_{monday.isoformat()}.ics"'},
+    )
 
 
 @router.delete("/clear-week")
