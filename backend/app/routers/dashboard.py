@@ -15,6 +15,7 @@ from app.models import (
 )
 from app.security import get_active_household_membership, get_current_user
 from app.services.expiry_service import classify_expiry
+from app.services.intelligence import estimate_item_value
 from app.services.recipe_engine import evaluate_recipe_match
 
 
@@ -159,6 +160,17 @@ def get_dashboard(
             "wasted_value": round(wasted_val, 2),
         })
 
+    # Category breakdown across active inventory
+    cat_map: dict[str, dict] = {}
+    for item in available_ingredients:
+        entry = cat_map.setdefault(item.category, {"category": item.category, "count": 0, "estimated_value": 0.0})
+        entry["count"] += 1
+        entry["estimated_value"] = round(
+            entry["estimated_value"] + estimate_item_value(item.quantity, item.unit, item.category, item.estimated_unit_price),
+            2,
+        )
+    category_breakdown = sorted(cat_map.values(), key=lambda x: x["count"], reverse=True)
+
     # Recently added ingredients
     recently_added = [
         {
@@ -206,4 +218,5 @@ def get_dashboard(
         "low_stock_alerts": low_stock_items[:6],
         "recommended_recipes": evaluated[:4],
         "consumption_overview": overview_series,
+        "category_breakdown": category_breakdown,
     }
