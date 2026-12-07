@@ -241,9 +241,19 @@ class HouseholdUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=2, max_length=120)
     description: str | None = Field(default=None, max_length=400)
     dietary_preferences: list[str] | None = None
-    default_currency: str | None = Field(default=None, max_length=10)
-    low_stock_threshold: float | None = Field(default=None, ge=0)
-    expiry_warning_days: int | None = Field(default=None, ge=1, le=30)
+    default_currency: str | None = Field(default=None, min_length=3, max_length=10)
+    low_stock_threshold: float | None = Field(default=None, ge=0.0, le=1000.0)
+    expiry_warning_days: int | None = Field(default=None, ge=1, le=60)
+
+    @field_validator("name")
+    @classmethod
+    def check_hh_name(cls, v: str | None) -> str | None:
+        if v is not None:
+            cleaned = v.strip()
+            if len(cleaned) < 2:
+                raise ValueError("Household name must have at least 2 characters.")
+            return cleaned
+        return v
 
 
 class MemberInviteRequest(BaseModel):
