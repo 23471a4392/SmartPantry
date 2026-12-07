@@ -58,12 +58,17 @@ def get_dashboard(
     expiring_soon_items = []
     expired_items = []
     low_stock_items = []
+    expiring_value_at_risk = 0.0
+    expired_value_lost = 0.0
 
     for item in available_ingredients:
         exp = classify_expiry(item.expiry_date, today=today, warning_days=household.expiry_warning_days)
+        item_val = estimate_item_value(item.quantity, item.unit, item.category, item.estimated_unit_price)
         if exp["is_expired"]:
+            expired_value_lost = round(expired_value_lost + item_val, 2)
             expired_items.append({"id": item.id, "name": item.name, "category": item.category, "quantity": item.quantity, "unit": item.unit, "expiry_date": item.expiry_date.isoformat() if item.expiry_date else None, **exp})
         elif exp["days_remaining"] is not None and exp["days_remaining"] <= 7:
+            expiring_value_at_risk = round(expiring_value_at_risk + item_val, 2)
             expiring_soon_items.append({"id": item.id, "name": item.name, "category": item.category, "quantity": item.quantity, "unit": item.unit, "expiry_date": item.expiry_date.isoformat() if item.expiry_date else None, **exp})
         if item.quantity <= item.min_quantity:
             restock_qty = max(1.0, round(max(item.min_quantity * 2 - item.quantity, 1.0), 2))
@@ -212,6 +217,8 @@ def get_dashboard(
             "pending_grocery_spend": pending_grocery_spend,
             "recent_purchased_spend": recent_purchased_spend,
             "today_planned_meals": len(today_meals),
+            "expiring_value_at_risk": expiring_value_at_risk,
+            "expired_value_lost": expired_value_lost,
         },
         "recently_added": recently_added,
         "upcoming_expiry_alerts": (expired_items + expiring_soon_items)[:8],
