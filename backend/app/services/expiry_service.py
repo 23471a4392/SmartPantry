@@ -172,3 +172,32 @@ def apply_expiry_action(
     db.commit()
     db.refresh(ingredient)
     return ingredient
+
+
+
+def get_upcoming_expiry_summary(
+    items: list[Ingredient],
+    today: date | None = None,
+    days_window: int = 7,
+    warning_days: int = 3,
+) -> dict:
+    ref_today = today or date.today()
+    expired_count = 0
+    urgent_count = 0
+    soon_count = 0
+    for item in items:
+        if getattr(item, "status", "available") != "available" or getattr(item, "quantity", 0) <= 0:
+            continue
+        info = classify_expiry(item.expiry_date, today=ref_today, warning_days=warning_days)
+        if info["is_expired"]:
+            expired_count += 1
+        elif info["is_urgent"]:
+            urgent_count += 1
+        elif info["days_remaining"] is not None and info["days_remaining"] <= days_window:
+            soon_count += 1
+    return {
+        "expired_count": expired_count,
+        "urgent_count": urgent_count,
+        "upcoming_within_window_count": soon_count,
+        "window_days": days_window,
+    }
