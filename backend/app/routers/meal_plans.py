@@ -240,6 +240,34 @@ def update_meal_plan(
     return _serialize_plan(plan)
 
 
+@router.post("/{plan_id}/toggle-complete")
+def toggle_meal_plan_complete(
+    plan_id: int,
+    deduct_inventory: bool = Query(default=False),
+    household_id: int | None = Query(default=None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    household, _ = get_active_household_membership(user, db, household_id)
+    plan = (
+        db.query(MealPlan)
+        .options(joinedload(MealPlan.recipe).joinedload(Recipe.ingredients))
+        .filter(MealPlan.id == plan_id, MealPlan.household_id == household.id)
+        .first()
+    )
+    if not plan:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meal plan not found.")
+
+    plan.completed = not plan.completed
+    plan.completed_at = datetime.now(timezone.utc) if plan.completed else None
+    if plan.completed and deduct_inventory and plan.recipe:
+        cook_recipe_and_deduct(db, household.id, plan.recipe, user, plan.servings, deduct_inventory=True)
+    else:
+        db.commit()
+    db.refresh(plan)
+    return _serialize_plan(plan)
+
+
 @router.delete("/clear-week")
 def clear_week_plans(
     week_start: date | None = Query(default=None),
