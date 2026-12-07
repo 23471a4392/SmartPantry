@@ -244,7 +244,7 @@ def update_member_role(
     ).first()
     if not target:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Member not found.")
-    if target.user_id == user.id and payload.role != "owner":
+    if target.role == "owner" and payload.role != "owner":
         owners_count = db.query(HouseholdMember).filter(
             HouseholdMember.household_id == household.id,
             HouseholdMember.role == "owner",
