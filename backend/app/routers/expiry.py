@@ -46,10 +46,18 @@ def get_expiry_tracker(
 
     enriched = []
     calendar_map: dict[str, list[dict]] = defaultdict(list)
+    loc_summary: dict[str, dict] = {}
 
     for item in items:
         exp = classify_expiry(item.expiry_date, today=today, warning_days=household.expiry_warning_days)
         counts[exp["bucket"]] += 1
+        loc_row = loc_summary.setdefault(
+            item.storage_location,
+            {"storage_location": item.storage_location, "total": 0, "urgent_or_expired": 0},
+        )
+        loc_row["total"] += 1
+        if exp["is_expired"] or exp["is_urgent"]:
+            loc_row["urgent_or_expired"] += 1
 
         row = {
             "id": item.id,
@@ -85,6 +93,7 @@ def get_expiry_tracker(
         "counts": counts,
         "items": enriched,
         "calendar": dict(calendar_map),
+        "by_location": sorted(loc_summary.values(), key=lambda x: x["total"], reverse=True),
     }
 
 
