@@ -147,6 +147,35 @@ def restock_low_items_to_grocery(
     return {"message": f"Added {added} low-stock item(s) to {glist.name}.", "added_count": added}
 
 
+@router.post("/cleanup-empty")
+def cleanup_empty_ingredients(
+    household_id: int | None = Query(default=None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Remove depleted (0 quantity) consumed or discarded ingredient records."""
+    household, _ = get_active_household_membership(user, db, household_id)
+    depleted = db.query(Ingredient).filter(
+        Ingredient.household_id == household.id,
+        Ingredient.quantity <= 0,
+        Ingredient.status.in_(["consumed", "discarded"]),
+    ).all()
+    count = len(depleted)
+    for row in depleted:
+        db.delete(row)
+    if count > 0:
+        db.add(ActivityLog(
+            household_id=household.id,
+            user_id=user.id,
+            actor_name=user.full_name,
+            event_type="ingredient_deleted",
+            entity_type="ingredient",
+            summary=f"Cleaned up {count} depleted pantry entry(ies)",
+        ))
+    db.commit()
+    return {"removed_count": count, "message": f"Removed {count} depleted record(s)."}
+
+
 @router.get("/storage-summary")
 def get_storage_zone_summary(
     household_id: int | None = Query(default=None),
