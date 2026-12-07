@@ -75,7 +75,7 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
   }
 
   const contentType = response.headers.get('content-type') || ''
-  if (contentType.includes('text/csv')) {
+  if (contentType.includes('text/csv') || contentType.includes('text/markdown') || contentType.includes('text/calendar') || contentType.startsWith('text/plain')) {
     return (await response.text()) as unknown as T
   }
   return (await response.json()) as T

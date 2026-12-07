@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react'
-import { Check, Edit3, Minus, Plus, Printer, ShoppingBag, Sparkles, Trash2, X } from 'lucide-react'
+import { Check, Copy, Edit3, Minus, Plus, Printer, ShoppingBag, Sparkles, Trash2, X } from 'lucide-react'
 import { CategoryBadge } from '../components/CategoryArt'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { useAuth } from '../context/AuthContext'
@@ -287,6 +287,21 @@ export function GroceryPage() {
     return acc
   }, {})
 
+  const handleCopyMarkdown = async () => {
+    try {
+      const q = activeListId ? `?grocery_list_id=${activeListId}` : ''
+      const md = await apiFetch<string>(`/api/grocery/export/markdown${q}`)
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(md)
+        showToast('Copied Markdown checklist to clipboard.')
+      } else {
+        showToast('Markdown checklist generated.')
+      }
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Markdown export failed', 'error')
+    }
+  }
+
   return (
     <div className="space-y-4">
       <div className="no-print flex flex-col sm:flex-row sm:items-end justify-between gap-3">
@@ -326,6 +341,13 @@ export function GroceryPage() {
               <Trash2 className="w-3.5 h-3.5" /> Delete List
             </button>
           )}
+          <button
+            type="button"
+            onClick={handleCopyMarkdown}
+            className="sp-btn-secondary px-3 py-2 text-xs inline-flex items-center gap-1.5"
+          >
+            <Copy className="w-3.5 h-3.5" /> Copy Markdown
+          </button>
           <button
             type="button"
             onClick={() => window.print()}
