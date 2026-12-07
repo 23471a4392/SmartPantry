@@ -60,7 +60,24 @@ def list_recipes(
         .all()
     )
 
-    evaluated = [evaluate_recipe_match(r, pantry, fav_ids) for r in recipes]
+    cook_rows = (
+        db.query(ActivityLog.entity_id)
+        .filter(
+            ActivityLog.household_id == household.id,
+            ActivityLog.event_type == "recipe_cooked",
+            ActivityLog.entity_id.is_not(None),
+        )
+        .all()
+    )
+    cook_counts: dict[int, int] = {}
+    for (rid,) in cook_rows:
+        cook_counts[rid] = cook_counts.get(rid, 0) + 1
+
+    evaluated = []
+    for r in recipes:
+        m = evaluate_recipe_match(r, pantry, fav_ids)
+        m["cook_history_count"] = cook_counts.get(r.id, 0)
+        evaluated.append(m)
 
     # Collect filter metadata before filtering
     cuisines = sorted({r["cuisine"] for r in evaluated})
