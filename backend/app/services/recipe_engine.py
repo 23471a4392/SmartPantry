@@ -11,6 +11,14 @@ from app.services.intelligence import (
 )
 
 
+def classify_prep_speed(total_minutes: int) -> str:
+    if total_minutes <= 20:
+        return "Quick"
+    if total_minutes <= 45:
+        return "Everyday"
+    return "Slow"
+
+
 def evaluate_recipe_match(
     recipe: Recipe,
     pantry_items: list[Ingredient],
@@ -150,6 +158,7 @@ def evaluate_recipe_match(
         "prep_time_minutes": recipe.prep_time_minutes,
         "cook_time_minutes": recipe.cook_time_minutes,
         "total_time_minutes": recipe.prep_time_minutes + recipe.cook_time_minutes,
+        "speed_label": classify_prep_speed(recipe.prep_time_minutes + recipe.cook_time_minutes),
         "servings": servings_override or recipe.servings,
         "base_servings": recipe.servings,
         "dietary_tags": recipe.dietary_tags or [],
