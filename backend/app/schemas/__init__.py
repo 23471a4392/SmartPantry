@@ -174,6 +174,17 @@ class RecipeCreate(BaseModel):
         return cleaned
 
 
+class RecipeUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=2, max_length=160)
+    description: str | None = Field(default=None, max_length=1000)
+    cuisine: str | None = Field(default=None, min_length=2, max_length=60)
+    meal_type: str | None = Field(default=None, min_length=2, max_length=40)
+    difficulty: str | None = Field(default=None, pattern="^(Easy|Medium|Hard)$")
+    prep_time_minutes: int | None = Field(default=None, ge=0, le=600)
+    cook_time_minutes: int | None = Field(default=None, ge=0, le=600)
+    servings: int | None = Field(default=None, ge=1, le=50)
+
+
 class CookRecipeRequest(BaseModel):
     servings: int = Field(default=2, ge=1, le=50)
     deduct_inventory: bool = True
