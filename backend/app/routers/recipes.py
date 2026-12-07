@@ -187,6 +187,16 @@ def create_recipe(
     db: Session = Depends(get_db),
 ):
     household, _ = get_active_household_membership(user, db, household_id)
+    cleaned_title = payload.title.strip()
+    existing = db.query(Recipe).filter(
+        Recipe.household_id == household.id,
+        Recipe.title.ilike(cleaned_title),
+    ).first()
+    if existing:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"A household recipe named '{cleaned_title}' already exists.",
+        )
     base_slug = re.sub(r"[^a-z0-9]+", "-", payload.title.lower()).strip("-") or "custom-recipe"
     slug = f"{base_slug}-{uuid.uuid4().hex[:6]}"
     recipe = Recipe(
