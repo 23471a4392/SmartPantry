@@ -84,6 +84,14 @@ SYNONYMS: dict[str, str] = {
     "wheat flour": "flour",
     "maida": "flour",
     "atta": "whole wheat flour",
+    "aubergine": "eggplant",
+    "brinjal": "eggplant",
+    "courgette": "zucchini",
+    "coriander powder": "coriander",
+    "dhania": "coriander",
+    "chilli flake": "chilli flakes",
+    "chili flake": "chilli flakes",
+    "methi": "fenugreek leaves",
 }
 
 SUBSTITUTION_MAP: dict[str, list[dict[str, str]]] = {
