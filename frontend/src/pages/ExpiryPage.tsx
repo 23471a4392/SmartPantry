@@ -90,6 +90,16 @@ export function ExpiryPage() {
     }
   }
 
+  const handleConsumeToday = async () => {
+    try {
+      const res = await apiFetch<{ message: string }>('/api/expiry/consume-today', { method: 'POST' })
+      showToast(res.message)
+      loadExpiry()
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Consume today failed', 'error')
+    }
+  }
+
   const handleBatchDiscardExpired = async () => {
     try {
       const res = await apiFetch<{ message: string }>('/api/expiry/discard-expired', {
@@ -117,6 +127,15 @@ export function ExpiryPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {data && data.counts.today > 0 && (
+            <button
+              type="button"
+              onClick={handleConsumeToday}
+              className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--brand-forest)] text-[var(--brand-forest)] hover:bg-[var(--brand-forest)] hover:text-[#F7F1E5] transition-colors inline-flex items-center gap-1.5"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" /> Consume Today ({data.counts.today})
+            </button>
+          )}
           {data && data.counts.expired > 0 && (
             <button
               type="button"
