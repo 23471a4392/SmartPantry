@@ -192,9 +192,17 @@ class GroceryItemCreate(BaseModel):
     grocery_list_id: int | None = None
     name: str = Field(min_length=1, max_length=140)
     category: str = Field(default="Other", max_length=60)
-    quantity: float = Field(default=1.0, gt=0)
+    quantity: float = Field(default=1.0, gt=0, le=10000)
     unit: str = Field(default="pcs", min_length=1, max_length=30)
-    estimated_price: float = Field(default=0.0, ge=0)
+    estimated_price: float = Field(default=0.0, ge=0, le=100000)
+
+    @field_validator("name", "unit")
+    @classmethod
+    def clean_grocery_text(cls, v: str) -> str:
+        cleaned = v.strip()
+        if not cleaned:
+            raise ValueError("Grocery item name and unit cannot be blank.")
+        return cleaned
     source_type: str = Field(default="manual", max_length=30)
     source_ref: str = Field(default="", max_length=120)
     notes: str = Field(default="", max_length=400)
