@@ -290,8 +290,18 @@ export function RecipesPage({ initialRecipeId = null }: { initialRecipeId?: numb
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search recipe title or ingredient (e.g. tomato, rice)..."
-            className="sp-input w-full pl-9"
+            className="sp-input w-full pl-9 pr-8"
           />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch('')}
+              className="absolute right-2.5 top-2.5 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              aria-label="Clear recipe search"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
         <select value={cuisine} onChange={(e) => setCuisine(e.target.value)} className="sp-input" aria-label="Filter by cuisine">
