@@ -61,6 +61,11 @@ class LoginRequest(BaseModel):
     email: str = Field(min_length=3, max_length=255)
     password: str = Field(min_length=1, max_length=128)
 
+    @field_validator("email")
+    @classmethod
+    def normalize_login_email(cls, v: str) -> str:
+        return v.strip().lower()
+
 
 class UserProfileUpdate(BaseModel):
     full_name: str | None = Field(default=None, min_length=2, max_length=120)
@@ -231,6 +236,14 @@ class MemberInviteRequest(BaseModel):
     display_name: str = Field(min_length=2, max_length=120)
     email: str = Field(min_length=5, max_length=255)
     role: str = Field(default="member", pattern="^(owner|member)$")
+
+    @field_validator("email")
+    @classmethod
+    def clean_invite_email(cls, v: str) -> str:
+        cleaned = v.strip().lower()
+        if "@" not in cleaned or "." not in cleaned.split("@")[-1]:
+            raise ValueError("Please enter a valid member email address.")
+        return cleaned
 
 
 class MemberRoleUpdate(BaseModel):
