@@ -41,6 +41,21 @@ class RegisterRequest(BaseModel):
             raise ValueError("Please enter a valid email address.")
         return cleaned
 
+    @field_validator("full_name")
+    @classmethod
+    def clean_full_name(cls, v: str) -> str:
+        cleaned = v.strip()
+        if len(cleaned) < 2:
+            raise ValueError("Full name must contain at least 2 non-space characters.")
+        return cleaned
+
+    @field_validator("password")
+    @classmethod
+    def check_password_non_blank(cls, v: str) -> str:
+        if len(v.strip()) < 6:
+            raise ValueError("Password must contain at least 6 non-whitespace characters.")
+        return v
+
 
 class LoginRequest(BaseModel):
     email: str = Field(min_length=3, max_length=255)
@@ -57,6 +72,13 @@ class UserProfileUpdate(BaseModel):
 class PasswordChangeRequest(BaseModel):
     current_password: str = Field(min_length=1)
     new_password: str = Field(min_length=6, max_length=128)
+
+    @field_validator("new_password")
+    @classmethod
+    def validate_new_password(cls, v: str) -> str:
+        if len(v.strip()) < 6:
+            raise ValueError("New password must contain at least 6 non-whitespace characters.")
+        return v
 
 
 class IngredientCreate(BaseModel):
