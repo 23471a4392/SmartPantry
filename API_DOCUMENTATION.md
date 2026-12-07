@@ -80,3 +80,16 @@ All endpoints under `/api/*` (except `/api/health`, `/api/auth/register`, `/api/
 - `POST /api/settings/clear-household-data` (owner).
 - `GET /api/search?q=...` — Global search across inventory, recipes (including `RecipeIngredient` matches), groceries, and activity with `total_hits`.
 - `GET /api/notifications` — Real-time derived expiry, low-stock, and meal alerts.
+
+### Hardening & Extended Endpoints (v1.2.0)
+- `POST /api/inventory/{id}/adjust` — Atomic relative quantity adjustment with stock/transaction logging.
+- `POST /api/inventory/cleanup-empty` — Prunes 0-quantity consumed/discarded pantry rows.
+- `POST /api/inventory/{id}/move-location` — Moves item between storage zones with activity audit log.
+- `POST /api/expiry/consume-today` — Consumes all items expiring on the current date.
+- `GET /api/expiry/waste/export/csv` — Exports `FoodWasteRecord` audit history as CSV.
+- `PATCH /api/recipes/{id}` — Edits custom household recipes while protecting starters (`403 Forbidden`).
+- `POST /api/grocery/lists/{list_id}/duplicate` — Clones a grocery list with unpurchased items.
+- `POST /api/grocery/items/add-frequent` — Re-queues top purchased staples without duplicates.
+- `GET /api/grocery/export/markdown` — Exports category-grouped Markdown checklist.
+- `POST /api/meal-plans/{id}/toggle-complete` — Toggles meal completion with optional stock deduction.
+- `GET /api/meal-plans/export/ics` — Downloads Monday–Sunday schedule in iCalendar (`.ics`) format.
