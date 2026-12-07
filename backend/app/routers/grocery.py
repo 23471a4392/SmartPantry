@@ -105,6 +105,49 @@ def rename_grocery_list(
     return {"id": glist.id, "name": glist.name, "is_active": glist.is_active}
 
 
+@router.post("/lists/{list_id}/duplicate", status_code=status.HTTP_201_CREATED)
+def duplicate_grocery_list(
+    list_id: int,
+    household_id: int | None = Query(default=None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Clone an existing grocery list along with all unpurchased items."""
+    household, _ = get_active_household_membership(user, db, household_id)
+    src = db.query(GroceryList).filter(
+        GroceryList.id == list_id,
+        GroceryList.household_id == household.id,
+    ).first()
+    if not src:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Grocery list not found.")
+
+    clone = GroceryList(household_id=household.id, name=f"{src.name} (Copy)", is_active=True)
+    db.add(clone)
+    db.flush()
+
+    pending = db.query(GroceryItem).filter(
+        GroceryItem.grocery_list_id == src.id,
+        GroceryItem.purchased == False,  # noqa: E712
+    ).all()
+    for item in pending:
+        db.add(GroceryItem(
+            grocery_list_id=clone.id,
+            household_id=household.id,
+            name=item.name,
+            normalized_name=item.normalized_name,
+            category=item.category,
+            quantity=item.quantity,
+            unit=item.unit,
+            estimated_price=item.estimated_price,
+            source_type=item.source_type,
+            source_ref=f"Copied from {src.name}",
+            notes=item.notes,
+        ))
+    db.commit()
+    db.refresh(clone)
+    return {"id": clone.id, "name": clone.name, "copied_items": len(pending)}
+
+
 @router.delete("/lists/{list_id}")
 def delete_grocery_list(
     list_id: int,
