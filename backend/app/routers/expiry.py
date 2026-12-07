@@ -1,10 +1,12 @@
 from collections import defaultdict
 from datetime import date
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+import csv
+import io
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session, joinedload
 
 from app.database import get_db
-from app.models import Ingredient, Recipe, User
+from app.models import FoodWasteRecord, Ingredient, Recipe, User
 from app.schemas import ExpiryActionRequest
 from app.security import get_active_household_membership, get_current_user
 from app.services.expiry_service import EXPIRY_SAFETY_DISCLAIMER, apply_expiry_action, classify_expiry
@@ -183,6 +185,41 @@ def consume_expiring_today(
         "consumed_count": consumed_count,
         "message": f"Consumed {consumed_count} item(s) expiring today.",
     }
+
+
+@router.get("/waste/export/csv")
+def export_waste_records_csv(
+    household_id: int | None = Query(default=None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Export discarded and donated food waste log records as CSV."""
+    household, _ = get_active_household_membership(user, db, household_id)
+    rows = (
+        db.query(FoodWasteRecord)
+        .filter(FoodWasteRecord.household_id == household.id)
+        .order_by(FoodWasteRecord.recorded_at.desc())
+        .all()
+    )
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["recorded_at", "ingredient_name", "category", "quantity", "unit", "disposal_type", "estimated_cost", "reason"])
+    for r in rows:
+        writer.writerow([
+            r.recorded_at.isoformat(),
+            r.ingredient_name,
+            r.category,
+            r.quantity,
+            r.unit,
+            r.disposal_type,
+            r.estimated_cost,
+            r.reason,
+        ])
+    return Response(
+        content=buf.getvalue(),
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="smartpantry_waste_log.csv"'},
+    )
 
 
 @router.post("/{ingredient_id}/action")
