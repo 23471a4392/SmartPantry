@@ -67,6 +67,8 @@ def import_ingredients_csv(
         }
 
     imported = 0
+    merged = 0
+    pending_by_key: dict[tuple[str, str], Ingredient] = {}
     errors: list[str] = []
 
     for row_num, row in enumerate(reader, start=2):
@@ -92,24 +94,35 @@ def import_ingredients_csv(
             storage_location = (row.get("storage_location") or "Pantry shelf").strip() or "Pantry shelf"
             notes = (row.get("notes") or "").strip()[:1000]
 
-            ing = Ingredient(
-                household_id=household_id,
-                name=name[:140],
-                normalized_name=normalize_ingredient_name(name),
-                category=category[:60],
-                quantity=qty,
-                unit=unit[:30],
-                min_quantity=min_qty,
-                purchase_date=purchase_date,
-                expiry_date=expiry_date,
-                brand=brand,
-                storage_location=storage_location[:60],
-                notes=notes,
-                estimated_unit_price=unit_price,
-                status="available",
-            )
-            db.add(ing)
-            db.flush()
+            norm = normalize_ingredient_name(name)
+            row_key = (norm, unit[:30].lower())
+            if row_key in pending_by_key:
+                existing = pending_by_key[row_key]
+                existing.quantity = round(existing.quantity + qty, 3)
+                if expiry_date and (not existing.expiry_date or expiry_date < existing.expiry_date):
+                    existing.expiry_date = expiry_date
+                merged += 1
+                ing = existing
+            else:
+                ing = Ingredient(
+                    household_id=household_id,
+                    name=name[:140],
+                    normalized_name=norm,
+                    category=category[:60],
+                    quantity=qty,
+                    unit=unit[:30],
+                    min_quantity=min_qty,
+                    purchase_date=purchase_date,
+                    expiry_date=expiry_date,
+                    brand=brand,
+                    storage_location=storage_location[:60],
+                    notes=notes,
+                    estimated_unit_price=unit_price,
+                    status="available",
+                )
+                db.add(ing)
+                db.flush()
+                pending_by_key[row_key] = ing
             db.add(InventoryTransaction(
                 household_id=household_id,
                 ingredient_id=ing.id,
@@ -140,6 +153,7 @@ def import_ingredients_csv(
 
     return {
         "imported_count": imported,
+        "merged_count": merged,
         "skipped_count": len(errors),
         "errors": errors[:25],
     }
