@@ -22,23 +22,30 @@ CSV_COLUMNS = [
 ]
 
 
+def _safe_csv_cell(value: str) -> str:
+    text = value or ""
+    if text.startswith(("=", "+", "-", "@")):
+        return f"'{text}"
+    return text
+
+
 def export_ingredients_csv(ingredients: list[Ingredient]) -> str:
     buffer = io.StringIO()
     writer = csv.DictWriter(buffer, fieldnames=CSV_COLUMNS)
     writer.writeheader()
     for item in ingredients:
         writer.writerow({
-            "name": item.name,
-            "category": item.category,
+            "name": _safe_csv_cell(item.name),
+            "category": _safe_csv_cell(item.category),
             "quantity": item.quantity,
-            "unit": item.unit,
+            "unit": _safe_csv_cell(item.unit),
             "min_quantity": item.min_quantity,
             "purchase_date": item.purchase_date.isoformat() if item.purchase_date else "",
             "expiry_date": item.expiry_date.isoformat() if item.expiry_date else "",
-            "brand": item.brand,
-            "storage_location": item.storage_location,
+            "brand": _safe_csv_cell(item.brand),
+            "storage_location": _safe_csv_cell(item.storage_location),
             "estimated_unit_price": item.estimated_unit_price,
-            "notes": item.notes,
+            "notes": _safe_csv_cell(item.notes),
         })
     return buffer.getvalue()
 
