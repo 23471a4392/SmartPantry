@@ -238,13 +238,12 @@ export function InventoryPage({ initialSearch = '' }: { initialSearch?: string }
   }
 
   const adjustQuantity = async (item: IngredientItem, delta: number) => {
-    const nextQty = Math.max(0, Number((item.quantity + delta).toFixed(2)))
     try {
-      await apiFetch(`/api/inventory/${item.id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ quantity: nextQty }),
+      const updated = await apiFetch<IngredientItem>(`/api/inventory/${item.id}/adjust`, {
+        method: 'POST',
+        body: JSON.stringify({ delta, reason: 'Inline inventory stepper' }),
       })
-      showToast(`${item.name}: ${nextQty} ${item.unit}`)
+      showToast(`${item.name}: ${updated.quantity} ${item.unit}`)
       loadInventory()
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Unable to update quantity', 'error')
