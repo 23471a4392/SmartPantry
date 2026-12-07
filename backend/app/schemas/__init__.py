@@ -229,6 +229,13 @@ class MealPlanCreate(BaseModel):
     servings: int = Field(default=2, ge=1, le=30)
     notes: str = Field(default="", max_length=400)
 
+    @model_validator(mode="after")
+    def require_recipe_or_custom_name(self):
+        if self.recipe_id is None and not self.custom_meal_name.strip():
+            raise ValueError("Either recipe_id or custom_meal_name is required.")
+        self.custom_meal_name = self.custom_meal_name.strip()
+        return self
+
 
 class MealPlanUpdate(BaseModel):
     plan_date: date | None = None
