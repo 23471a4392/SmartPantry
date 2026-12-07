@@ -463,6 +463,11 @@ export function RecipesPage({ initialRecipeId = null }: { initialRecipeId?: numb
                       <Sparkles className="w-3 h-3" /> {recipe.pantry_substitutes_count} Swap in Pantry
                     </span>
                   )}
+                  {recipe.speed_label && (
+                    <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[var(--bg-subtle)] text-[var(--text-muted)]">
+                      {recipe.speed_label}
+                    </span>
+                  )}
                 </div>
               </div>
 
