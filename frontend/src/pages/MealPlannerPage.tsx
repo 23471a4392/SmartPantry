@@ -4,6 +4,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  Download,
   Edit3,
   Plus,
   ShoppingCart,
@@ -228,6 +229,22 @@ export function MealPlannerPage() {
     }
   }
 
+  const handleExportIcs = async () => {
+    try {
+      const ics = await apiFetch<string>(`/api/meal-plans/export/ics?week_start=${weekStart}`)
+      const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8;' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `smartpantry_meals_${weekStart}.ics`
+      a.click()
+      URL.revokeObjectURL(url)
+      showToast('Exported weekly meal schedule (.ics).')
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Calendar export failed', 'error')
+    }
+  }
+
   const handleClearWeek = async () => {
     try {
       const res = await apiFetch<{ message: string }>(`/api/meal-plans/clear-week?week_start=${weekStart}`, {
@@ -292,6 +309,13 @@ export function MealPlannerPage() {
             className="sp-btn-primary px-3 py-2 text-xs inline-flex items-center gap-1.5"
           >
             <Sparkles className="w-3.5 h-3.5" /> Auto-Fill Dinners
+          </button>
+          <button
+            type="button"
+            onClick={handleExportIcs}
+            className="sp-btn-secondary px-3 py-2 text-xs inline-flex items-center gap-1.5"
+          >
+            <Download className="w-3.5 h-3.5" /> Export .ics
           </button>
           <button
             type="button"
