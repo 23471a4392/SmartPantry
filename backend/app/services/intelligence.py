@@ -452,3 +452,15 @@ def calculate_total_pantry_value(items: list[Ingredient]) -> float:
         if item.status == "available" and item.quantity > 0:
             total += estimate_item_value(item.quantity, item.unit, item.category, item.estimated_unit_price)
     return round(total, 2)
+
+
+
+def matches_ingredient_query(name: str, query: str) -> bool:
+    q = query.strip().lower()
+    if not q:
+        return True
+    if q in name.lower():
+        return True
+    norm_name = normalize_ingredient_name(name)
+    norm_q = normalize_ingredient_name(q)
+    return bool(norm_q and norm_q in norm_name)
