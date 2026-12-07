@@ -235,6 +235,58 @@ def list_grocery_items(
     }
 
 
+@router.post("/items/add-frequent")
+def add_frequent_items_to_list(
+    limit: int = Query(default=3, ge=1, le=10),
+    household_id: int | None = Query(default=None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Queue top frequently purchased items not already pending on the active list."""
+    household, _ = get_active_household_membership(user, db, household_id)
+    active_list = db.query(GroceryList).filter(GroceryList.household_id == household.id).order_by(GroceryList.id.asc()).first()
+    if not active_list:
+        active_list = GroceryList(household_id=household.id, name="Weekly Household Groceries", is_active=True)
+        db.add(active_list)
+        db.flush()
+
+    pending_norms = {
+        i.normalized_name
+        for i in db.query(GroceryItem).filter(
+            GroceryItem.grocery_list_id == active_list.id,
+            GroceryItem.purchased == False,  # noqa: E712
+        ).all()
+    }
+    freq_rows = (
+        db.query(GroceryItem)
+        .filter(GroceryItem.household_id == household.id, GroceryItem.purchase_count >= 1)
+        .order_by(GroceryItem.purchase_count.desc())
+        .all()
+    )
+    added = 0
+    for row in freq_rows:
+        if row.normalized_name in pending_norms:
+            continue
+        pending_norms.add(row.normalized_name)
+        db.add(GroceryItem(
+            grocery_list_id=active_list.id,
+            household_id=household.id,
+            name=row.name,
+            normalized_name=row.normalized_name,
+            category=row.category,
+            quantity=row.quantity,
+            unit=row.unit,
+            estimated_price=row.estimated_price,
+            source_type="frequent",
+            source_ref=f"Purchased {row.purchase_count}x previously",
+        ))
+        added += 1
+        if added >= limit:
+            break
+    db.commit()
+    return {"added_count": added, "message": f"Added {added} frequent item(s) to {active_list.name}."}
+
+
 @router.post("/items", status_code=status.HTTP_201_CREATED)
 def add_grocery_item(
     payload: GroceryItemCreate,
