@@ -1,14 +1,12 @@
 # Contributor Progress Log
 
-## Contributors
-- **Nagaphanisree Meesala** (`23471a4392@gmail.com`) — Local workspace owner & developer.
+## Maintainer
+- **Nagaphanisree Meesala** (`23471a4392`) — Repository owner & developer.
 
-## Progress Ledger
+## Release Ledger
 
-| Phase | Milestone | Status | Notes |
+| Release | Epics / Scope | Verified Tests | Repository Status |
 |---|---|---|---|
-| Phase 1 | Architecture, Schema & Repo Setup | Completed | `ARCHITECTURE.md`, `DATABASE_SCHEMA.md`, `DEVELOPMENT_TASKS.md`, `.gitignore` created. |
-| Phase 2 | Backend Models, Auth & Seed Data | Completed | 17 SQLAlchemy tables, `scrypt` + bearer sessions, RBAC, 32 starter recipes seeded. |
-| Phase 3 | Backend APIs & Intelligence Engines | Completed | All FastAPI endpoints implemented and verified with Pytest (44/44 passed). |
-| Phase 4 | Frontend Design System & Modules | Completed | 10 modules + responsive shell + light/dark warm editorial theme; `vite build` & Vitest (9/9) passed. |
-| Phase 5 | Persistence, Scripts & Git Delivery | Completed | Restart persistence verified; batch scripts & release docs updated; PRs delivered to `23471a4392/SmartPantry`. |
+| `v1.0.0` | Core Modules A–I, SQLite 17 tables, editorial Light/Dark UI | 8 Pytest + 3 Vitest | Initial `main` + PRs #1–#8 |
+| `v1.1.0` | 32 starter recipes, sessions, JSON backup, analytics efficiency, diagnostics | 44 Pytest + 9 Vitest | PRs #9–#38 merged |
+| `v1.2.0` | Epics #39–#45: security/schema hardening, intelligence, operational APIs, UI polish, isolation suites & docs | **89 Pytest + 18 Vitest** | **100+ PRs & commits verified on GitHub** |

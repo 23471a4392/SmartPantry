@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.0] - 2026-12-07
+### Added & Hardened
+- **Security & Schema Hardening (Epic #39):** Whitespace & email normalization across auth/invites, `expiry_date >= purchase_date` validation, `#RRGGBB` hex checks, numeric/slot bounds across household/recipe/grocery/meal-plan schemas, HTTP security headers (`nosniff`, `DENY`, `Referrer-Policy`), and structured 404 JSON error verification.
+- **Culinary Intelligence & CSV Safety (Epic #40):** Expanded culinary synonyms & pantry swaps, imperial fluid volume conversions (`fl oz`, `pint`, `quart`, `pinch`, `dash`), pantry valuation & upcoming-expiry summary helpers, case-insensitive dietary matching, `speed_label` recipe tiers, CSV intra-file duplicate merging, and spreadsheet formula-injection sanitization.
+- **Operational APIs (Epic #41 & #42):** Dashboard category breakdown, expiring value-at-risk KPIs, and weekly meal counts; atomic inventory `/adjust`, `/move-location`, `/cleanup-empty`; expiry `/consume-today`, `by_location`, and waste CSV export; custom recipe `PATCH` + duplicate title check + cook counts; grocery list duplication, frequent restock, and Markdown export; meal plan toggle-complete & `.ics` export; sole-owner role guard; and notification severity counts.
+- **Frontend UI & Bug Fixes (Epic #43):** `apiFetch` support for `text/markdown` and `text/calendar`, `StatCard` component, quick-clear search controls, `Ctrl+K` hint badge, Consume Today / Copy Markdown / Export `.ics` actions, recipe speed pills, notification severity counters, and Dashboard value-at-risk indicator.
+- **Expanded Verification (Epics #44 & #45):** Verified **89 backend Pytest tests**, **18 frontend Vitest tests across 13 files**, TypeScript/Vite build, and updated architecture, schema, contributing, README, API, and testing docs.
+
 ## [1.1.0] - 2026-12-04
 ### Added
 - **Authentication & Household UX:** Active session listing (`GET /api/auth/sessions`), `POST /api/auth/logout-all`, Sign Out All Sessions UI, botanical `avatar_color` swatch picker in Settings, interactive dietary preset chips in Household Management, household contribution summary strip, and owner-only full JSON household backup export (`GET /api/settings/export/json`).
