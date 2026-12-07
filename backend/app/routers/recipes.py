@@ -15,7 +15,7 @@ from app.models import (
     RecipeInstruction,
     User,
 )
-from app.schemas import AddMissingToGroceryRequest, CookRecipeRequest, RecipeCreate
+from app.schemas import AddMissingToGroceryRequest, CookRecipeRequest, RecipeCreate, RecipeUpdate
 from app.security import get_active_household_membership, get_current_user
 from app.services.intelligence import estimate_item_value, normalize_ingredient_name
 from app.services.recipe_engine import cook_recipe_and_deduct, evaluate_recipe_match
@@ -218,6 +218,33 @@ def create_recipe(
     ))
     db.commit()
 
+    pantry = db.query(Ingredient).filter(Ingredient.household_id == household.id, Ingredient.status == "available").all()
+    recipe = db.query(Recipe).options(joinedload(Recipe.ingredients), joinedload(Recipe.instructions)).filter(Recipe.id == recipe.id).first()
+    return evaluate_recipe_match(recipe, pantry, set())
+
+
+@router.patch("/{recipe_id}")
+def update_custom_recipe(
+    recipe_id: int,
+    payload: RecipeUpdate,
+    household_id: int | None = Query(default=None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    household, _ = get_active_household_membership(user, db, household_id)
+    recipe = db.query(Recipe).filter(Recipe.id == recipe_id).first()
+    if not recipe:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Recipe not found.")
+    if recipe.is_starter or recipe.household_id != household.id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Built-in starter recipes cannot be modified.")
+
+    updates = payload.model_dump(exclude_unset=True)
+    for k, v in updates.items():
+        if isinstance(v, str):
+            setattr(recipe, k, v.strip())
+        else:
+            setattr(recipe, k, v)
+    db.commit()
     pantry = db.query(Ingredient).filter(Ingredient.household_id == household.id, Ingredient.status == "available").all()
     recipe = db.query(Recipe).options(joinedload(Recipe.ingredients), joinedload(Recipe.instructions)).filter(Recipe.id == recipe.id).first()
     return evaluate_recipe_match(recipe, pantry, set())
