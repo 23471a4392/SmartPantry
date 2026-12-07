@@ -388,8 +388,18 @@ export function InventoryPage({ initialSearch = '' }: { initialSearch?: string }
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search ingredient, brand, or notes..."
-            className="sp-input w-full pl-9"
+            className="sp-input w-full pl-9 pr-8"
           />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch('')}
+              className="absolute right-2.5 top-2.5 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              aria-label="Clear inventory search"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
         <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className="sp-input" aria-label="Filter by category">
