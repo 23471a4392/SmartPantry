@@ -76,7 +76,7 @@ def list_recipes(
             continue
         if difficulty != "All" and r["difficulty"].lower() != difficulty.lower():
             continue
-        if dietary != "All" and dietary not in r["dietary_tags"]:
+        if dietary != "All" and dietary.strip().lower() not in [t.lower() for t in r["dietary_tags"]]:
             continue
         if max_prep_time is not None and r["prep_time_minutes"] > max_prep_time:
             continue
