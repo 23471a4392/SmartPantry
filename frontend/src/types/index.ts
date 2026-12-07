@@ -74,6 +74,7 @@ export interface RecipeMatch {
   prep_time_minutes: number;
   cook_time_minutes: number;
   total_time_minutes: number;
+  speed_label?: string;
   servings: number;
   base_servings: number;
   dietary_tags: string[];
