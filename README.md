@@ -23,27 +23,43 @@ SmartPantry is a local-first household food and kitchen management platform buil
 | Owner | `maya@smartpantry.local` | `SmartPantry123!` |
 | Member | `arjun@smartpantry.local` | `MemberPass123!` |
 
-## Setup & Installation (Windows)
+## Setup & Installation Requirements (Windows)
 
-Double-click **`START_WEBSITE.bat`** to launch both backend (`http://127.0.0.1:8000`) and frontend (`http://localhost:5173`), or run manually:
+Double-click **`START_WEBSITE.bat`** to launch both backend (`http://127.0.0.1:8000`) and frontend (`http://localhost:5173`), or install and run manually:
 
 ```powershell
-# Backend
+# Backend (Python 3.12+)
 cd backend
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 
-# Frontend
+# Frontend (Node.js 20+)
 cd frontend
 npm install
 npm run dev
 ```
 
-## Verification Suites
+## Environment Variables
+
+Copy `.env.example` (or `backend/.env.example`) to `backend/.env` if you want to override local defaults (`backend/app/config.py` loads `backend/.env` via `pydantic-settings`):
+
+| Variable | Default | Description |
+|---|---|---|
+| `APP_NAME` | `SmartPantry` | Application title displayed in OpenAPI docs |
+| `APP_ENV` | `development` | Runtime environment (`development` / `production`) |
+| `DATABASE_URL` | `sqlite:///./smartpantry.db` | SQLAlchemy local database URI |
+| `SECRET_KEY` | Local dev default | Token/session signing key (override outside dev) |
+| `CORS_ORIGINS` | `http://localhost:5173,...` | Comma-separated allowed frontend origins |
+| `MAX_UPLOAD_MB` | `5` | Maximum ingredient image upload size in MB |
+| `SESSION_EXPIRE_HOURS` | `168` | Session token lifetime in hours (7 days) |
+
+## Continuous Integration & Verification Suites
+
+`azure-pipelines.yml` runs both verification suites automatically on `main`:
 
 ```powershell
-# Backend: 89 Pytest unit & integration tests
+# Backend: 90 Pytest unit & integration tests
 pushd backend; .\.venv\Scripts\python.exe -m pytest -v; popd
 
 # Frontend: TypeScript + Vite build and 18 Vitest tests (13 test files)
