@@ -9,7 +9,10 @@ from sqlalchemy.orm import sessionmaker
 # Isolate test database before importing app modules
 TEST_DB_PATH = Path(__file__).resolve().parent / "test_smartpantry.db"
 if TEST_DB_PATH.exists():
-    TEST_DB_PATH.unlink()
+    try:
+        TEST_DB_PATH.unlink()
+    except PermissionError:
+        pass
 
 os.environ["DATABASE_URL"] = f"sqlite:///{TEST_DB_PATH.as_posix()}"
 
