@@ -109,6 +109,7 @@ describe('SmartPantry Frontend Tests', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Pantry Command Desk')).toBeInTheDocument()
+      expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('/api/notifications'), expect.anything())
     })
     expect(screen.getByText('28')).toBeInTheDocument()
     expect(screen.getByText('Pantry Inventory')).toBeInTheDocument()
@@ -119,6 +120,8 @@ describe('SmartPantry Frontend Tests', () => {
     const themeBtn = screen.getByRole('button', { name: 'Toggle color theme' })
     expect(document.documentElement.getAttribute('data-theme')).toBe('light')
     fireEvent.click(themeBtn)
-    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+    await waitFor(() => {
+      expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+    })
   })
 })

@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { LayoutShell } from '../components/LayoutShell'
+import { apiFetch } from '../services/api'
 
 vi.mock('../context/AuthContext', () => ({
   useAuth: () => ({
@@ -29,12 +30,15 @@ vi.mock('../services/api', () => ({
 }))
 
 describe('LayoutShell keyboard shortcut', () => {
-  it('displays Ctrl+K hint and focuses search input on Ctrl+K', () => {
+  it('displays Ctrl+K hint and focuses search input on Ctrl+K', async () => {
     render(
       <LayoutShell activePage="dashboard" onNavigate={vi.fn()}>
         <div>Content</div>
       </LayoutShell>
     )
+    await waitFor(() => {
+      expect(apiFetch).toHaveBeenCalledWith('/api/notifications')
+    })
     expect(screen.getByText('Ctrl+K')).toBeInTheDocument()
     const input = screen.getByPlaceholderText(/Global search/i)
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
