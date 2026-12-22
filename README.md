@@ -23,7 +23,7 @@ SmartPantry is a local-first household food and kitchen management platform buil
 | Owner | `maya@smartpantry.local` | `SmartPantry123!` |
 | Member | `arjun@smartpantry.local` | `MemberPass123!` |
 
-## Quick Start (Windows)
+## Setup & Installation (Windows)
 
 Double-click **`START_WEBSITE.bat`** to launch both backend (`http://127.0.0.1:8000`) and frontend (`http://localhost:5173`), or run manually:
 
