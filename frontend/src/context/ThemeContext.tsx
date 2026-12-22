@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react'
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react'
 
 type Theme = 'light' | 'dark'
 
@@ -22,8 +22,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem(THEME_KEY, theme)
   }, [theme])
 
-  const setTheme = (next: Theme) => setThemeState(next)
-  const toggleTheme = () => setThemeState((prev) => (prev === 'light' ? 'dark' : 'light'))
+  const setTheme = useCallback((next: Theme) => setThemeState(next), [])
+  const toggleTheme = useCallback(
+    () => setThemeState((prev) => (prev === 'light' ? 'dark' : 'light')),
+    []
+  )
 
   return (
     <ThemeContext.Provider value={{ theme, setTheme, toggleTheme }}>
