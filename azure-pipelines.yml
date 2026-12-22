@@ -1,0 +1,32 @@
+trigger:
+  - main
+
+pool:
+  vmImage: ubuntu-latest
+
+jobs:
+  - job: backend_tests
+    displayName: Backend Pytest Suite
+    steps:
+      - task: UsePythonVersion@0
+        inputs:
+          versionSpec: '3.12'
+      - script: |
+          cd backend
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pytest -v
+        displayName: Install backend requirements and run pytest
+
+  - job: frontend_build_and_test
+    displayName: Frontend TypeScript Build and Vitest
+    steps:
+      - task: NodeTool@0
+        inputs:
+          versionSpec: '20.x'
+      - script: |
+          cd frontend
+          npm ci
+          npm run build
+          npm test
+        displayName: Build frontend and run Vitest
